@@ -6,20 +6,29 @@
 	import Toasts from '#lib/components/Toasts.svelte';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<Header />
+<Header me={data.me} />
 <main>
+	{#if data.problem}
+		<p role="alert">{data.problem}</p>
+	{/if}
 	{@render children()}
 </main>
 <Toasts />
 
 <style>
+	[role='alert'] {
+		margin-block-end: 1.5rem;
+		color: var(--alert);
+		font-weight: 700;
+	}
+
 	main {
 		max-inline-size: 72rem;
 		margin-inline: auto;

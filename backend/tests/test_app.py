@@ -3,6 +3,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+from sqlalchemy import Engine
 
 from app.config import PROJECT_DIR, Settings
 from app.errors import install_error_handlers
@@ -56,13 +58,13 @@ def test_files_outside_the_build_are_never_served(client: TestClient, path: str)
     assert "secret" not in client.get(path).text
 
 
-def test_other_host_names_are_refused(build_dir: Path) -> None:
-    client = TestClient(create_app(build_dir), base_url="http://example.com")
+def test_other_host_names_are_refused(client: TestClient) -> None:
+    client.base_url = "http://example.com"
     assert client.get("/api/health").status_code == 400
 
 
-def test_missing_build_says_what_to_do(tmp_path: Path) -> None:
-    client = TestClient(create_app(tmp_path / "none"), base_url="http://localhost")
+def test_missing_build_says_what_to_do(engine: Engine, tmp_path: Path) -> None:
+    client = TestClient(create_app(engine, tmp_path / "none"), base_url="http://localhost")
     response = client.get("/")
     assert response.status_code == 503
     assert "start.ps1" in response.text
@@ -74,3 +76,9 @@ def test_env_example_is_valid_and_has_no_key() -> None:
     assert settings.data_dir == PROJECT_DIR / "data"
     assert settings.groq_api_key.get_secret_value() == ""
     assert settings.tesseract_path == r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+
+
+def test_demo_sign_in_never_leaves_the_laptop() -> None:
+    with pytest.raises(ValidationError, match="HOST=localhost"):
+        Settings(_env_file=None, host="0.0.0.0", demo_login=True)
+    assert Settings(_env_file=None, host="0.0.0.0", demo_login=False).host == "0.0.0.0"

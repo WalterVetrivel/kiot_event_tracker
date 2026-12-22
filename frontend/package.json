@@ -10,7 +10,8 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"test": "playwright test"
+		"test": "playwright test",
+		"api-types": "node scripts/api-types.js"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",
@@ -21,9 +22,15 @@
 		"@sveltejs/kit": "3.6",
 		"@sveltejs/vite-plugin-svelte": "7.4",
 		"@types/node": "^26.6.12",
+		"openapi-typescript": "^7.13.0",
 		"svelte": "5.63",
 		"svelte-check": "4.8",
 		"typescript": "^6.0.3",
 		"vite": "8.4"
+	},
+	"overrides": {
+		"openapi-typescript": {
+			"typescript": "$typescript"
+		}
 	}
 }

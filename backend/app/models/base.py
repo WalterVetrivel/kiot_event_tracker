@@ -3,9 +3,13 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import DeclarativeBase
 
 
+def utc_text(moment: datetime) -> str:
+    """The same form as the database's own defaults, which sorts in time order."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def utc_now() -> str:
-    """The current time in the same form as the database's own defaults."""
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_text(datetime.now(UTC))
 
 
 class Base(DeclarativeBase):

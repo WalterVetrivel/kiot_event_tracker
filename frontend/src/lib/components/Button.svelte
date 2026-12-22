@@ -9,6 +9,8 @@
 		/** The small movement the icon makes on hover and keyboard focus. */
 		motion?: Motion;
 		variant?: 'main' | 'standard' | 'quiet' | 'alert' | 'header';
+		/** On phones, shows only the icon. The words are still spoken. */
+		iconOnlyOnPhones?: boolean;
 		progress?: 'idle' | 'working' | 'done';
 		/** What to say while working, such as "Saving". */
 		workingText?: string;
@@ -27,6 +29,7 @@
 		icon,
 		motion,
 		variant = 'standard',
+		iconOnlyOnPhones = false,
 		progress = 'idle',
 		workingText = 'Working',
 		children,
@@ -51,7 +54,7 @@
 <button
 	{...rest}
 	{type}
-	class={['button', variant, { square: label }]}
+	class={['button', variant, { square: label, shrinks: iconOnlyOnPhones }]}
 	data-motion={progress === 'idle' ? motion : undefined}
 	data-progress={progress}
 	aria-label={label}
@@ -130,6 +133,21 @@
 	.square {
 		inline-size: 44px;
 		padding: 0;
+	}
+
+	@media (width < 640px) {
+		.shrinks {
+			inline-size: 44px;
+			padding: 0;
+
+			span {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+			}
+		}
 	}
 
 	.button :global(svg) {

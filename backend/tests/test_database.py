@@ -10,26 +10,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app.db import DATABASE_NAME, make_engine, update_tables
+from app.db import DATABASE_NAME, update_tables
 from app.models import Activity, Base, Club, Department, Event, User
 from app.seed import add_sample_data, back_up_database, is_empty, reset
 
 DEMO_DAY = date(2026, 12, 22)
-
-
-@pytest.fixture
-def engine(tmp_path: Path):
-    engine = make_engine(tmp_path / "data")
-    update_tables(engine)
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture
-def seeded(engine: Engine) -> Engine:
-    with Session(engine) as session, session.begin():
-        add_sample_data(session)
-    return engine
 
 
 def contents(engine: Engine) -> dict[str, list]:

@@ -41,7 +41,7 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 3. Choose who to sign in as
 
-- [ ] Done
+- [x] Done
 - **Branch:** `feature/03-sign-in`
 - **Needs:** task 2
 - **Includes:**

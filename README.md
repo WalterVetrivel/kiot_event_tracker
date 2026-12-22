@@ -27,7 +27,7 @@ Run these in two terminals, after one normal start:
 
 ```powershell
 cd backend
-..\.venv\Scripts\python -m uvicorn app.main:app --reload
+..\.venv\Scripts\python -m uvicorn app.main:create_app --factory --reload
 ```
 
 ```powershell
@@ -51,6 +51,8 @@ npm test
 The first `npm test` needs a browser: run `npx playwright install chromium` once.
 
 The shared colours, buttons, modal and messages are shown at <http://localhost:8000/style-guide>.
+
+After changing an API route, run `npm run api-types` in `frontend` to update the front end's types.
 
 After changing the packages in `backend/pyproject.toml`, update the pinned versions with [uv](https://docs.astral.sh/uv/):
 

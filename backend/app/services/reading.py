@@ -11,7 +11,6 @@ import docx
 import openpyxl
 import pptx
 import pypdf
-import pypdfium2
 import pytesseract
 from docx.table import Table
 from PIL import Image, ImageOps
@@ -26,7 +25,6 @@ from app.services.files import files_folder
 MIN_LETTERS = 30
 CLEAR_ENOUGH = 70
 
-DPI = 300
 MAX_SIDE = 6000
 SMALL_SIDE = 2200
 A4_INCHES = 11.7  # The longer side of the page a scan most likely shows
@@ -34,6 +32,7 @@ SECONDS_PER_PAGE = 120
 MAX_ROWS = 20_000
 
 NO_TESSERACT = "Tesseract, which reads scans, was not found. Check TESSERACT_PATH in .env."
+BLOCKED_TESSERACT = "Windows did not allow Tesseract, which reads scans, to run."
 
 
 class CannotRead(Exception):
@@ -68,18 +67,50 @@ def read_pdf(path: Path) -> Iterator[Page]:
         reader = pypdf.PdfReader(file)
         if reader.is_encrypted and not reader.decrypt(""):
             raise CannotRead("This PDF has a password. Save a copy without one and add that.")
-        pictures = pypdfium2.PdfDocument(path)
-        try:
-            for number, page in enumerate(reader.pages, start=1):
-                text = tidy(page.extract_text())
-                if sum(letter.isalpha() for letter in text) >= MIN_LETTERS:
-                    yield Page(number, text)
-                    continue
-                sheet = pictures[number - 1]
-                scale = min(DPI / 72, MAX_SIDE / max(sheet.get_size()))
-                yield read_picture(sheet.render(scale=scale, grayscale=True).to_pil(), number)
-        finally:
-            pictures.close()
+        for number, page in enumerate(reader.pages, start=1):
+            text = tidy(page.extract_text())
+            if sum(letter.isalpha() for letter in text) >= MIN_LETTERS:
+                yield Page(number, text)
+            else:
+                yield read_scanned_page(page, number, text)
+
+
+def read_scanned_page(page: pypdf.PageObject, number: int, typed: str) -> Page:
+    """Reads the pictures on a page that has little or no typed text.
+
+    The pictures are taken out of the PDF instead of drawing the page, because Windows can
+    block the libraries that draw PDFs.
+    """
+    try:
+        pictures = [found.image for found in page.images]
+    except Exception:  # Rare picture formats fail in many different ways.
+        raise CannotRead(
+            f"The picture on page {number} cannot be read. Add that page as a JPG or PNG."
+        ) from None
+    pictures = [picture for picture in pictures if picture]
+    if len(pictures) > 1 and len({picture.width for picture in pictures}) == 1:
+        pictures = [stack(pictures)]
+    read = [
+        read_picture(picture.rotate(-page.rotation, expand=True), number) for picture in pictures
+    ]
+    read = [part for part in read if part.text]
+    if not read:
+        # An empty page is marked for checking, because its words may be drawn as shapes.
+        return Page(number, typed) if typed else Page(number, "", "ocr", 0.0)
+    letters = sum(len(part.text) for part in read)
+    confidence = sum(part.confidence * len(part.text) for part in read) / letters
+    text = tidy("\n\n".join([typed, *(part.text for part in read)]))
+    return Page(number, text, "ocr", round(confidence, 1))
+
+
+def stack(strips: list[Image.Image]) -> Image.Image:
+    """Joins a scan that the scanner saved as strips, from top to bottom."""
+    whole = Image.new("L", (strips[0].width, sum(strip.height for strip in strips)), 255)
+    top = 0
+    for strip in strips:
+        whole.paste(strip.convert("L"), (0, top))
+        top += strip.height
+    return whole
 
 
 def read_picture(image: Image.Image, number: int) -> Page:
@@ -111,6 +142,8 @@ def read_picture(image: Image.Image, number: int) -> Page:
         )
     except pytesseract.TesseractNotFoundError:
         raise CannotRead(NO_TESSERACT) from None
+    except OSError:
+        raise CannotRead(BLOCKED_TESSERACT) from None
     except pytesseract.TesseractError as error:
         raise CannotRead(f"Tesseract could not read page {number}: {error.message}") from None
     except RuntimeError:  # How pytesseract reports that the time ran out.
@@ -219,7 +252,7 @@ def requeue_unfinished(engine: Engine) -> None:
     """Picks up files that were being read when the app stopped, or that needed Tesseract."""
     again = Document.index_status == "reading"
     if tesseract_found():
-        again |= Document.index_error == NO_TESSERACT
+        again |= Document.index_error.in_([NO_TESSERACT, BLOCKED_TESSERACT])
     with Session(engine) as db, db.begin():
         db.execute(update(Document).where(again).values(index_status="queued", index_error=None))
 

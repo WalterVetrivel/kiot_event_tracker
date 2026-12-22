@@ -279,6 +279,55 @@ def test_the_six_sample_scans(people, seeded: Engine) -> None:
         assert others == {"ready", "check_text"}
 
 
+def test_scans_inside_a_pdf(add_file, people, seeded: Engine) -> None:
+    """Scanners can save a page as strips, or on its side. Few typed words may be beside it."""
+    from pypdf import PdfReader, PdfWriter
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    words = "The students built robots and tested them on a long track."
+    whole = Image.open(io.BytesIO(scan(["Report on a workshop", *[words] * 6], "PNG")))
+    half = whole.height // 2
+    strips = [
+        whole.crop((0, 0, whole.width, half)),
+        whole.crop((0, half, whole.width, whole.height)),
+    ]
+    file = io.BytesIO()
+    canvas = Canvas(file, pagesize=(595, 842))
+    canvas.drawString(20, 825, "Page 1 of 3")
+    for i, strip in enumerate(strips):
+        canvas.drawImage(ImageReader(strip), 0, 400 * (1 - i), 595, 400)
+    canvas.showPage()
+    canvas.drawImage(ImageReader(whole.rotate(90, expand=True)), 0, 0, 595, 842)
+    canvas.showPage()
+    canvas.showPage()
+    canvas.save()
+    writer = PdfWriter(clone_from=PdfReader(file))
+    writer.pages[1].rotate(90)
+    done = io.BytesIO()
+    writer.write(done)
+
+    document = add_file("a.pdf", done.getvalue(), "report").json()
+    read_all(seeded)
+    first, second, empty = text_of(people, document["id"])["pages"]
+    assert first["text"].startswith("Page 1 of 3")
+    assert first["text"].count("tested them on a long track") == 6
+    assert second["text"].startswith("Report on a workshop")
+    assert empty["text"] == "" and empty["unclear"] is True
+
+
+def test_windows_can_block_tesseract(add_file, people, seeded: Engine, monkeypatch) -> None:
+    def blocked(*args, **kwargs):
+        raise OSError(22, "An Application Control policy has blocked this file")
+
+    monkeypatch.setattr(reading.pytesseract, "image_to_osd", blocked)
+    scanned = add_file("scan.png", scan(["A notice"], "PNG")).json()["id"]
+    read_all(seeded)
+    document = people(CSE_HOD).get(f"/documents/{scanned}").json()
+    assert document["index_status"] == "failed"
+    assert "Windows did not allow Tesseract" in document["index_error"]
+
+
 def test_correcting_unclear_text(people, add_file, seeded: Engine) -> None:
     blurred = "The students built robots, tested them on a track and asked for a second workshop."
     page = scan(["Report on a workshop", *[blurred] * 8], blur=3.6)

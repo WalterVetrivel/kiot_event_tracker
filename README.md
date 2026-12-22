@@ -12,6 +12,25 @@ To read scanned files, also install [Tesseract](https://github.com/UB-Mannheim/t
 
 The first start also creates `.env`, which holds your settings and keys. It is never committed.
 
+## Set up the assistant
+
+The assistant answers questions about events and their files, makes reports, and prepares changes for you to approve. It uses Groq or Ollama, and each person switches between them at the top of the assistant.
+
+- **Groq:** get a free key at <https://console.groq.com/keys>, put it after `GROQ_API_KEY=` in `.env`, and restart the app. The parts of files that a question needs are sent to Groq, but attendance sheets never are. The free plan allows about 100 requests a day, and one question takes two or three.
+- **Ollama:** install [Ollama](https://ollama.com/download) and a model that supports tools, such as `ollama pull qwen3:8b`. Nothing leaves the laptop. A model needs about as much free memory as its download size, so choose a smaller one if answers fail or take too long.
+
+Files are searched by their words and by their meaning. The model for searching by meaning, about 70 MB, is downloaded to `data/models` the first time the app starts with an internet connection. Until then, files are searched by words only.
+
+To check how well a model answers, let it answer 20 questions about a copy of the sample data:
+
+```powershell
+cd backend
+..\.venv\Scripts\python -m app.score
+..\.venv\Scripts\python -m app.score --model qwen3:8b
+```
+
+The first line scores Groq and the second a local model. The goal is 18 right answers. Groq's run uses about half of a day's free requests.
+
 ## Sample data
 
 The first start fills the database with sample departments, clubs, people and 45 events, with files that include six scans. Only the CSE HOD is a real person. To go back to the starting data, or to add the sample files to a database from before they existed:
@@ -50,7 +69,7 @@ npm run build
 npm test
 ```
 
-The first `npm test` needs a browser: run `npx playwright install chromium` once.
+The first `npm test` needs a browser: run `npx playwright install chromium` once. The tests use a stand-in for Groq and Ollama, so they need no key, and Node.js 22.18 or later.
 
 The shared colours, buttons, modal and messages are shown at <http://localhost:8000/style-guide>.
 

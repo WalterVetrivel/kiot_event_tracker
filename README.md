@@ -33,7 +33,13 @@ cd backend
 
 cd ..\frontend
 npm run check
+npm run build
+npm test
 ```
+
+The first `npm test` needs a browser: run `npx playwright install chromium` once.
+
+The shared colours, buttons, modal and messages are shown at <http://localhost:8000/style-guide>.
 
 After changing the packages in `backend/pyproject.toml`, update the pinned versions with [uv](https://docs.astral.sh/uv/):
 

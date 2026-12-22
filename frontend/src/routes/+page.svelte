@@ -8,24 +8,16 @@
 	<title>KIOT Event Tracker</title>
 </svelte:head>
 
-<main>
-	<h1>KIOT Event Tracker</h1>
-	{#if data.connected}
-		<p>The app is running. Sign-in and events come next.</p>
-	{:else}
-		<p role="alert">The app server is not answering. Run start.ps1 again, then reload this page.</p>
-	{/if}
-</main>
+<h1>Welcome</h1>
+{#if data.connected}
+	<p>The app is running. Sign-in and events come next.</p>
+	<p><a href="/style-guide">See the colours, buttons and messages</a></p>
+{:else}
+	<p role="alert">The app server is not answering. Run start.ps1 again, then reload this page.</p>
+{/if}
 
 <style>
-	:global(:root) {
-		color-scheme: light dark;
-	}
-
-	main {
-		max-inline-size: 40rem;
-		margin-inline: auto;
-		padding: 3rem 1rem;
-		font-family: system-ui, sans-serif;
+	p {
+		margin-block-start: 1rem;
 	}
 </style>

@@ -3,15 +3,24 @@
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"test": "playwright test"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
+		"@fontsource-variable/nunito": "^5.3.1",
+		"@lucide/svelte": "^1.95.0",
+		"@playwright/test": "^1.66.1",
 		"@sveltejs/adapter-static": "4.0",
 		"@sveltejs/kit": "3.6",
 		"@sveltejs/vite-plugin-svelte": "7.4",
+		"@types/node": "^26.6.12",
 		"svelte": "5.63",
 		"svelte-check": "4.8",
 		"typescript": "^6.0.3",

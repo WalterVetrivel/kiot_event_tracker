@@ -1,0 +1,93 @@
+/* Colours come from the college logo. Each pair is light mode, then dark mode. */
+:root {
+	color-scheme: light dark;
+
+	--page: light-dark(#ffffff, #0f1530);
+	--panel: light-dark(#ffffff, #192145);
+	--text: light-dark(#151b33, #e9ecf8);
+	--text-quiet: light-dark(#52597a, #a9b2d6);
+	--line: light-dark(#d5d9e8, #39446f);
+	--control-line: light-dark(#767d9c, #7e89b8);
+
+	--header: light-dark(#20409a, #1a3380);
+	--on-header: #ffffff;
+	--header-hover: rgb(255 255 255 / 0.16);
+
+	--link: light-dark(#20409a, #9db2f5);
+	--link-tint: light-dark(rgb(32 64 154 / 0.09), rgb(157 178 245 / 0.14));
+	--action: #fcb040;
+	--action-hover: #ffc466;
+	--on-action: #151b33;
+	--alert: light-dark(#b83512, #ff9274);
+	--alert-tint: light-dark(rgb(184 53 18 / 0.08), rgb(255 146 116 / 0.14));
+
+	--shadow: 0 8px 28px rgb(10 16 45 / 0.22);
+
+	/* The choice made with the header button lives in this meta tag. */
+	&:has(> head > meta[name='color-scheme'][content='dark']) {
+		color-scheme: dark;
+	}
+	&:has(> head > meta[name='color-scheme'][content='light']) {
+		color-scheme: light;
+	}
+}
+
+*,
+::before,
+::after {
+	box-sizing: border-box;
+}
+
+html {
+	accent-color: var(--link);
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+}
+
+body {
+	margin: 0;
+	background: var(--page);
+	color: var(--text);
+	font-family: 'Nunito Variable', system-ui, sans-serif;
+	font-size-adjust: from-font;
+	line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	line-height: 1.2;
+	font-weight: 800;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+a {
+	color: var(--link);
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 3px solid var(--link);
+	outline-offset: 3px;
+}
+
+.visually-hidden {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

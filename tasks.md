@@ -52,7 +52,7 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 4. Build the shared look and controls
 
-- [ ] Done
+- [x] Done
 - **Branch:** `feature/04-design-system`
 - **Needs:** task 1
 - **Includes:**

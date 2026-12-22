@@ -10,4 +10,17 @@ declare global {
 	}
 }
 
+// Newer browser features that TypeScript and Svelte do not describe yet.
+declare global {
+	interface Document {
+		ariaNotify?(text: string): void;
+	}
+}
+
+declare module 'svelte/elements' {
+	interface HTMLButtonAttributes {
+		interestfor?: string;
+	}
+}
+
 export {};

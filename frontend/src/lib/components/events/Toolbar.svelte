@@ -25,8 +25,17 @@
 	const active = $derived(countActive(page.url));
 	const thisYear = String(academicYear(today()));
 
-	const apply = (changes: Record<string, string | null>) =>
-		goto(withQuery(page.url, changes), { replace: true, reset: false });
+	// A second change can come before the first has loaded, so it builds on the address asked for.
+	let wanted: Parameters<typeof withQuery>[0] | undefined;
+	async function apply(changes: Record<string, string | null>) {
+		const next = new URL(withQuery(wanted ?? page.url, changes), page.url.origin);
+		wanted = next;
+		try {
+			await goto(next, { replace: true, reset: false });
+		} finally {
+			if (wanted === next) wanted = undefined;
+		}
+	}
 
 	// Typing waits for a short pause, so each letter is not a search of its own.
 	let words = $state(untrack(() => filters.q));

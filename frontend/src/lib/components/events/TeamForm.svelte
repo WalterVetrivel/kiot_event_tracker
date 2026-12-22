@@ -4,7 +4,7 @@
 	import UserCheck from '@lucide/svelte/icons/user-check';
 	import Users from '@lucide/svelte/icons/users';
 	import X from '@lucide/svelte/icons/x';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { api, messageOf, type EventDetails, type Faculty } from '#lib/api.ts';
 	import { academicYearName, dateRange } from '#lib/dates.ts';
 	import { Submission } from '#lib/submission.svelte.ts';
@@ -50,6 +50,7 @@
 	async function save(allocate: boolean) {
 		needsInCharge = allocate && inCharge === null;
 		if (needsInCharge) {
+			await tick();
 			document.getElementById('team-problem')?.focus();
 			return;
 		}

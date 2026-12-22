@@ -107,7 +107,7 @@ test('adding a profile asks for the resource person', async ({ page }) => {
 	await form.getByLabel(/Organisation/).fill('Example Cloud Ltd');
 	await expect(form.getByLabel(/^Profile/)).toHaveValue(/\d+/);
 	await form.getByRole('button', { name: 'Confirm details' }).click();
-	await expect(details.getByText('Example Cloud Ltd')).toBeVisible();
+	await expect(details.getByText('Example Cloud Ltd', { exact: true })).toBeVisible();
 	await expect(details.getByText('Not confirmed yet')).toHaveCount(0);
 
 	await details.getByRole('button', { name: 'Change details' }).click();

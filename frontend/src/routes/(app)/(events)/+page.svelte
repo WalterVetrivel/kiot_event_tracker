@@ -103,7 +103,7 @@
 					{#snippet action()}
 						{#if event.can.includes('resubmit')}
 							<Button icon={Send} motion="forward" onclick={() => openAt(event.id, 'edit')}>
-								Edit and send again<span class="visually-hidden">: {event.title}</span>
+								Edit and send again<span class="visually-hidden">&nbsp;{event.title}</span>
 							</Button>
 						{/if}
 					{/snippet}

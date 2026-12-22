@@ -34,7 +34,7 @@
 			return {
 				key: each.toString(),
 				short: first.toLocaleString('en-GB', { month: 'short' }),
-				long: first.toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
+				year: each.year,
 				events: data.events.filter((event) => touchesMonth(event, each))
 			};
 		})
@@ -74,13 +74,12 @@
 		<a
 			href={withQuery(page.url, { month: item.key })}
 			aria-current={item.key === data.month ? 'date' : undefined}
-			aria-label="{item.long}, {count(item.events.length)}"
 			data-sveltekit-reset="false"
 		>
 			<span class="dots" aria-hidden="true">
 				{#each item.events.slice(0, 5) as event (event.id)}<i data-kind={event.kind}></i>{/each}
 			</span>
-			{item.short}
+			<span>{item.short}<span class="visually-hidden">&nbsp;{item.year}, {count(item.events.length)}</span></span>
 		</a>
 	{/each}
 </nav>
@@ -255,6 +254,7 @@
 			inline-size: 0.5rem;
 			block-size: 0.5rem;
 			border-width: 1px;
+			border-style: solid;
 			border-radius: 2px;
 			outline: 1px solid var(--page);
 		}

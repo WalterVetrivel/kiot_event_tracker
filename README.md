@@ -8,18 +8,20 @@ You need [Python](https://www.python.org/downloads/) 3.11 or later and [Node.js]
 
 Double-click `start.cmd`. The first start takes a few minutes, because it installs packages and builds the web app. The app then opens at <http://localhost:8000>.
 
+To read scanned files, also install [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) in its usual folder, or set `TESSERACT_PATH` in `.env`. Everything else works without it. Restart the app afterwards, and it reads the waiting scans.
+
 The first start also creates `.env`, which holds your settings and keys. It is never committed.
 
 ## Sample data
 
-The first start fills the database with sample departments, clubs, people and 45 events. Only the CSE HOD is a real person. To go back to the starting data:
+The first start fills the database with sample departments, clubs, people and 45 events, with files that include six scans. Only the CSE HOD is a real person. To go back to the starting data, or to add the sample files to a database from before they existed:
 
 ```powershell
 cd backend
 ..\.venv\Scripts\python -m app.seed --reset
 ```
 
-This saves a backup to `data/backups` first, and works while the app is running.
+This saves a backup of the database and files to `data/backups` first, and works while the app is running.
 
 ## Work on it
 

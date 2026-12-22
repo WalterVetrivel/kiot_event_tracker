@@ -47,7 +47,7 @@ test('an event goes from a proposal to an allocated team', async ({ page, browse
 	await review.getByRole('checkbox', { name: `${KARTHIK} as member` }).check();
 	await review.getByRole('button', { name: 'Approve and allocate' }).click();
 	const details = hod.getByRole('dialog', { name: title });
-	await expect(details.getByText('In-charge')).toBeVisible();
+	await expect(details.getByText('In-charge', { exact: true })).toBeVisible();
 	await details.getByRole('button', { name: 'Close' }).click();
 	await expect(queue.getByRole('link', { name: title })).toHaveCount(0);
 	await hod.context().close();
@@ -62,7 +62,7 @@ test('an event goes from a proposal to an allocated team', async ({ page, browse
 	await team.getByRole('checkbox', { name: 'Arun Prakash as member' }).check();
 	await team.getByRole('button', { name: 'Save team' }).click();
 	const after = divya.getByRole('dialog', { name: title });
-	await expect(after.getByText('Arun Prakash')).toBeVisible();
+	await expect(after.getByText('Arun Prakash').first()).toBeVisible();
 	await after.getByText(/^Activity/).click();
 	await expect(after.getByText('Changed the team').first()).toBeVisible();
 	await divya.context().close();
@@ -84,7 +84,7 @@ test('an event is sent back, changed and sent again', async ({ page, browser }) 
 
 	await page.reload();
 	await expect(page.getByText('This clashes with the tests.').first()).toBeVisible();
-	await page.getByRole('button', { name: `Edit and send again: ${title}` }).click();
+	await page.getByRole('button', { name: `Edit and send again ${title}` }).click();
 	const form = page.getByRole('dialog', { name: 'Edit event' });
 	await form.getByLabel('Start date').fill(day(25));
 	await form.getByLabel(/End date/).fill(day(25));
@@ -132,7 +132,7 @@ test('a deleted event can be restored', async ({ page }) => {
 	await signIn(page, HOD);
 	const { id } = await addEvent(page, title, 10);
 	await page.goto(`/?event=${id}`);
-	await page.getByRole('button', { name: 'Delete' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
 	await page
 		.getByRole('dialog', { name: 'Delete event' })
 		.getByRole('button', { name: 'Delete' })
@@ -223,7 +223,7 @@ test('the calendar shows an event across weeks and months', async ({ page, isMob
 	await expect(bars).toHaveCSS('grid-column-end', 'span 2');
 	await expect(page).toHaveURL('/calendar?month=2027-02');
 
-	await page.getByRole('link', { name: /^November 2026/ }).click();
+	await page.getByRole('link', { name: /^Nov 2026/ }).click();
 	const fdp = page.locator('.month').getByRole('link', { name: /Research Paper Writing FDP/ });
 	await expect(fdp).toHaveCSS('grid-column-end', 'span 5');
 	await expect(page.getByRole('heading', { name: 'Events in November 2026' })).toBeVisible({

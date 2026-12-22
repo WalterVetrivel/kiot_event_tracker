@@ -1,4 +1,6 @@
 <script lang="ts">
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import { untrack } from 'svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -6,6 +8,7 @@
 	import { withQuery } from '#lib/links.ts';
 	import type { Lists } from '#lib/lists.ts';
 	import { toasts } from '#lib/toasts.svelte.ts';
+	import Button from '../Button.svelte';
 	import Modal from '../Modal.svelte';
 	import ConfirmStep from './ConfirmStep.svelte';
 	import EventForm from './EventForm.svelte';
@@ -43,11 +46,15 @@
 	});
 
 	// Follows the background reading of new files until it is finished.
-	const reading = $derived(
-		event?.documents.some((d) => d.index_status === 'queued' || d.index_status === 'reading')
+	const isReading = (d: DocumentInfo) => d.index_status === 'queued' || d.index_status === 'reading';
+	const reading = $derived(event?.documents.some(isReading));
+	/** A new profile is read first, because its details can fill in the form. */
+	let waitForProfile = $state(false);
+	const readingProfile = $derived(
+		waitForProfile && event?.documents.some((d) => d.id === document?.id && isReading(d))
 	);
 	$effect(() => {
-		if (!reading || step !== 'details') return;
+		if (!(step === 'details' ? reading : step === 'people' && readingProfile)) return;
 		const timer = setInterval(() => invalidate('app:events').catch(() => {}), 2000);
 		return () => clearInterval(timer);
 	});
@@ -171,10 +178,22 @@
 						await saved(message);
 						if (added.type === 'profile') {
 							document = added;
+							waitForProfile = true;
 							step = 'people';
 						}
 					}}
 				/>
+			{:else if step === 'people' && readingProfile}
+				<div class="form">
+					<p class="reading" role="status">
+						<LoaderCircle /> Reading the profile, to fill in the details for you to check
+					</p>
+					<div class="form-actions">
+						<Button icon={PencilLine} motion="tilt" onclick={() => (waitForProfile = false)}>
+							Fill them in myself
+						</Button>
+					</div>
+				</div>
 			{:else if step === 'people'}
 				<PeopleForm
 					event={shown}
@@ -216,3 +235,28 @@
 		{/key}
 	{/if}
 </Modal>
+
+<style>
+	.reading {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+
+		& :global(svg) {
+			flex: none;
+			color: var(--link);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.reading :global(svg) {
+			animation: spin 1s linear infinite;
+		}
+	}
+
+	@keyframes spin {
+		to {
+			rotate: 1turn;
+		}
+	}
+</style>

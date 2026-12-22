@@ -269,3 +269,15 @@ html {
 		box-shadow: var(--shadow);
 	}
 }
+
+/* On wide screens the assistant sits beside the page, which stays centred in the rest. */
+:root {
+	--assistant: 25rem;
+}
+
+@media (width >= 1100px) {
+	body:has(.assistant.beside) main {
+		--spare: max(0px, (100% - 72rem - var(--assistant)) / 2);
+		margin-inline: var(--spare) calc(var(--spare) + var(--assistant));
+	}
+}

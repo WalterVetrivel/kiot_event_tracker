@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '@fontsource-variable/nunito';
 	import '@fontsource/poppins/latin-600.css';
 	import '@fontsource/poppins/latin-700.css';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.png';
+	import AssistantPanel from '#lib/components/assistant/AssistantPanel.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import Toasts from '#lib/components/Toasts.svelte';
 	import type { LayoutProps } from './$types';
@@ -22,6 +24,9 @@
 	{/if}
 	{@render children()}
 </main>
+{#if data.me && page.route.id?.startsWith('/(app)')}
+	<AssistantPanel me={data.me} />
+{/if}
 <Toasts />
 
 <style>

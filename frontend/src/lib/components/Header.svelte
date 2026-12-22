@@ -1,7 +1,9 @@
 <script lang="ts">
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import List from '@lucide/svelte/icons/list';
+	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
@@ -10,6 +12,7 @@
 	import { page } from '$app/state';
 	import { adding } from '#lib/adding.svelte.ts';
 	import { ApiError, api, type Me } from '#lib/api.ts';
+	import { assistant } from '#lib/assistant.svelte.ts';
 	import logo from '#lib/assets/logo.png';
 	import { toasts } from '#lib/toasts.svelte.ts';
 	import Button from './Button.svelte';
@@ -20,8 +23,16 @@
 
 	const PAGES = [
 		{ href: '/', name: 'Events', icon: List },
-		{ href: '/calendar', name: 'Calendar', icon: CalendarDays }
+		{ href: '/calendar', name: 'Calendar', icon: CalendarDays },
+		{ href: '/reports', name: 'Reports', icon: FileText }
 	];
+
+	/** A saved report is still under Reports. */
+	const current = (href: string) => {
+		const { pathname } = page.url;
+		if (pathname === href) return 'page';
+		return href !== '/' && pathname.startsWith(`${href}/`) ? 'true' : undefined;
+	};
 
 	let leaving = $state(false);
 	/** On phones the search box takes the place of the links while it is used. */
@@ -56,7 +67,7 @@
 		<div class={['tools', { searching }]}>
 			<nav aria-label="Pages">
 				{#each PAGES as { href, name, icon: Icon } (href)}
-					<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}><Icon /> {name}</a>
+					<a {href} aria-current={current(href)}><Icon /> {name}</a>
 				{/each}
 			</nav>
 			<div class="search"><SiteSearch bind:this={search} onleave={() => (searching = false)} /></div>
@@ -78,6 +89,17 @@
 					onclick={() => adding.show()}
 				>
 					Add event
+				</Button>
+			</div>
+			<div class="ask">
+				<Button
+					icon={MessageCircle}
+					motion="tilt"
+					variant="header"
+					aria-expanded={assistant.open}
+					onclick={() => assistant.show(!assistant.open)}
+				>
+					Assistant
 				</Button>
 			</div>
 		</div>
@@ -183,8 +205,13 @@
 		margin-inline-start: auto;
 	}
 
-	.add {
+	.add,
+	.ask {
 		flex: none;
+	}
+
+	.ask :global([aria-expanded='true']) {
+		background: var(--header-hover);
 	}
 
 	.toggle {
@@ -221,6 +248,34 @@
 		}
 	}
 
+	/* One row needs room for the search box, so the app's name goes first and then the words on
+	   the buttons. */
+	@media (1100px <= width < 1500px) {
+		header:has(p) .home span {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
+	@media (1100px <= width < 1260px) {
+		:is(.add, .ask) :global(.button) {
+			gap: 0;
+			inline-size: 44px;
+			padding: 0;
+		}
+
+		:is(.add, .ask) :global(.button span) {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
 	/* Two rows. The first scrolls away and the second, with the tools, stays. */
 	@media (width < 1100px) {
 		header:has(.tools) {
@@ -251,7 +306,21 @@
 		}
 
 		.tools {
-			gap: 0.35rem;
+			gap: 0.25rem;
+			margin-inline: -0.4rem;
+		}
+
+		nav {
+			gap: 0;
+
+			a {
+				padding-inline: 0.55rem;
+				font-size: 0.9375rem;
+
+				& :global(svg) {
+					display: none;
+				}
+			}
 		}
 
 		.toggle {
@@ -260,7 +329,9 @@
 		}
 
 		.tools:not(.searching) .search,
-		.searching :is(nav, .add) {
+		.searching :is(nav, .add),
+		/* On phones, a round button at the bottom opens the assistant. */
+		.ask {
 			display: none;
 		}
 	}

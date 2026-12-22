@@ -1,3 +1,4 @@
+import os
 import shutil
 from pathlib import Path
 
@@ -13,6 +14,9 @@ from app.main import create_app
 from app.seed import add_sample_data
 from app.services import reading
 from tests.helpers import Person
+
+# The search model is never downloaded for tests.
+os.environ["HF_HUB_OFFLINE"] = "1"
 
 
 @pytest.fixture

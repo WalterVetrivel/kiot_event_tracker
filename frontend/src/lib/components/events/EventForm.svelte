@@ -5,7 +5,7 @@
 	import Send from '@lucide/svelte/icons/send';
 	import X from '@lucide/svelte/icons/x';
 	import { untrack } from 'svelte';
-	import { api, type EventDetails, type Me } from '#lib/api.ts';
+	import { api, type EventDetails, type Me, type Proposal } from '#lib/api.ts';
 	import type { Lists } from '#lib/lists.ts';
 	import { Submission, focusFirstProblem } from '#lib/submission.svelte.ts';
 	import Button from '../Button.svelte';
@@ -17,13 +17,15 @@
 		event?: EventDetails;
 		/** The start date of a new event, when it is already known. */
 		day?: string;
+		/** A new event that the assistant prepared. Saving it approves that card. */
+		prepared?: Proposal;
 		me: Me;
 		lists: Lists;
 		onsaved: (message: string, event: EventDetails) => void;
 		oncancel: () => void;
 	}
 
-	let { event, day = '', me, lists, onsaved, oncancel }: Props = $props();
+	let { event, day = '', prepared, me, lists, onsaved, oncancel }: Props = $props();
 
 	interface Values {
 		title: string;
@@ -63,7 +65,8 @@
 					department_ids: [me.department.id],
 					club_ids: [],
 					category_id: null,
-					venue: ''
+					venue: '',
+					...(prepared?.values as Partial<Values>)
 				}
 	);
 	let values = $state(untrack(() => structuredClone(start)));
@@ -111,7 +114,8 @@
 		const worked = await sending.run(async () => {
 			if (!base) {
 				const body = { ...values, end_date: values.end_date || values.start_date };
-				saved = await api('/events', { method: 'POST', body });
+				const path = prepared ? `/proposals/${prepared.id}/approve` : '/events';
+				saved = await api(path, { method: 'POST', body });
 			} else {
 				const body = { version: base.version, ...changed() };
 				const path = `/events/${base.id}`;
@@ -219,7 +223,7 @@
 		error={errors.club_ids}
 		bind:chosen={values.club_ids}
 	/>
-	{#if event}
+	{#if event || prepared}
 		<div class="pair">
 			<Field label="Category" optional error={errors.category_id}>
 				{#snippet control(props)}
@@ -244,9 +248,10 @@
 				{/snippet}
 			</Field>
 		</div>
-	{:else}
+	{/if}
+	{#if !event}
 		<p class="hint">
-			You can add the category and venue later, by editing the event.
+			{#if !prepared}You can add the category and venue later, by editing the event.{/if}
 			{me.is_hod
 				? 'It is approved at once, and you choose its team next.'
 				: 'Your HOD will approve it and choose the in-charge.'}

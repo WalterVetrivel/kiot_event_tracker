@@ -659,8 +659,8 @@ def academic_years(db: Session, person: User) -> list[int]:
 def faculty_counts(db: Session, year: int | None = None) -> list[tuple[User, int]]:
     """Everyone who can be on a team, with how many events each has in the academic year."""
     counted = [Event.id == EventMember.event_id, Event.deleted_at.is_(None)]
-    if academic_year is not None:
-        counted.append(Event.start_date.between(*academic_year_dates(academic_year)))
+    if year is not None:
+        counted.append(Event.start_date.between(*academic_year_dates(year)))
     query = (
         select(User, func.count(Event.id))
         .outerjoin(EventMember, EventMember.user_id == User.id)

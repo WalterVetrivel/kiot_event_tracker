@@ -21,6 +21,17 @@ export type DocumentPage = Schemas['PageOut'];
 export type FileType = DocumentInfo['type'];
 export type ResourcePerson = Schemas['ResourcePersonOut'];
 export type NewEvent = Schemas['NewEvent'];
+export type AiStatus = Schemas['AiStatus'];
+export type AiChoice = Schemas['AiChoice'];
+export type Chat = Schemas['Chat'];
+export type ChatMessage = Schemas['MessageOut'];
+export type Citation = Schemas['Citation'];
+export type Proposal = Schemas['ProposalOut'];
+export type StagedFile = Schemas['StagedFileOut'];
+export type Conditions = Schemas['Conditions'];
+export type ReportSummary = Schemas['ReportSummary'];
+export type Report = Schemas['ReportOut'];
+export type ReportSource = Schemas['Source'];
 
 /** What went wrong, in words that can be shown to the person. */
 export class ApiError extends Error {
@@ -43,10 +54,33 @@ interface Options {
 	fetch?: typeof fetch;
 	/** Handle a missing session here instead of opening the sign-in screen. */
 	allowSignedOut?: boolean;
+	signal?: AbortSignal;
 }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
-	const { method = 'GET', body, fetch: send = fetch, allowSignedOut = false } = options;
+	const response = await request(path, options);
+	return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** The parts of an answer as the server sends them. EventSource cannot send a question. */
+export async function* stream(path: string, options: Options): AsyncGenerator<[string, unknown]> {
+	const response = await request(path, options);
+	const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+	let text = '';
+	while (true) {
+		const { done, value } = await reader.read();
+		if (done) return;
+		const blocks = (text + value).split('\n\n');
+		text = blocks.pop()!;
+		for (const block of blocks) {
+			const [, kind, data] = /^event: (.*)\ndata: (.*)$/.exec(block) ?? [];
+			if (kind) yield [kind, JSON.parse(data)];
+		}
+	}
+}
+
+async function request(path: string, options: Options): Promise<Response> {
+	const { method = 'GET', body, fetch: send = fetch, allowSignedOut = false, signal } = options;
 
 	const isJson = body !== undefined && !(body instanceof FormData);
 	let response: Response;
@@ -54,13 +88,15 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 		response = await send(`/api${path}`, {
 			method,
 			headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
-			body: isJson ? JSON.stringify(body) : (body as FormData | undefined)
+			body: isJson ? JSON.stringify(body) : (body as FormData | undefined),
+			signal
 		});
-	} catch {
+	} catch (error) {
+		if (signal?.aborted) throw error;
 		throw new ApiError(0, 'offline', 'The app is not answering. Start it again, then try once more.');
 	}
 
-	if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
+	if (response.ok) return response;
 
 	const problem = await response.json().then(
 		(data) => data?.error,

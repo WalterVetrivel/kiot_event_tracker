@@ -442,6 +442,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Status */
+        get: operations["ai_status_api_ai_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Ai Mode */
+        put: operations["set_ai_mode_api_ai_mode_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Chat */
+        get: operations["read_chat_api_chat_get"];
+        put?: never;
+        post?: never;
+        /** Clear Chat */
+        delete: operations["clear_chat_api_chat_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach File */
+        post: operations["attach_file_api_chat_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Message
+         * @description Events: status, text, clear, citations, done, and error if it fails part-way.
+         */
+        post: operations["send_message_api_chat_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{proposal_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Proposal
+         * @description Returns the changed event, or nothing when it was deleted.
+         */
+        post: operations["approve_proposal_api_proposals__proposal_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_reports_get"];
+        put?: never;
+        /** Add Report */
+        post: operations["add_report_api_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count Events
+         * @description How many events meet the conditions, before their files are read. A text condition
+         *     takes one request to the model for each of them.
+         */
+        post: operations["count_events_api_reports_count_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Report */
+        get: operations["read_report_api_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Report */
+        delete: operations["delete_report_api_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Report
+         * @description Without a text condition the result is ready at once.
+         */
+        post: operations["run_report_api_reports__report_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Save Report */
+        get: operations["save_report_api_reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -465,6 +685,38 @@ export interface components {
             } | null;
             /** Via Assistant */
             via_assistant: boolean;
+        };
+        /** AiChoice */
+        AiChoice: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "groq" | "ollama";
+            /** Local Model */
+            local_model: string | null;
+        };
+        /** AiMode */
+        AiMode: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "groq" | "ollama";
+            /** Model */
+            model?: string | null;
+        };
+        /** AiStatus */
+        AiStatus: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "groq" | "ollama";
+            /** Local Model */
+            local_model: string | null;
+            groq: components["schemas"]["GroqStatus"];
+            ollama: components["schemas"]["OllamaStatus"];
         };
         /** Approval */
         Approval: {
@@ -492,6 +744,14 @@ export interface components {
             type: "circular" | "profile" | "attendance" | "report" | "other";
             /** Participant Count */
             participant_count?: number | null;
+        };
+        /** Body_attach_file_api_chat_files_post */
+        Body_attach_file_api_chat_files_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** CalendarEvent */
         CalendarEvent: {
@@ -524,6 +784,15 @@ export interface components {
             /** Needs Resource Person */
             needs_resource_person: boolean;
         };
+        /** Change */
+        Change: {
+            /** Field */
+            field: string;
+            /** Before */
+            before: string | null;
+            /** After */
+            after: string | null;
+        };
         /**
          * Changes
          * @description Only the fields that are sent are changed.
@@ -546,12 +815,80 @@ export interface components {
             /** Venue */
             venue?: string | null;
         };
+        /** Chat */
+        Chat: {
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Waiting */
+            waiting: components["schemas"]["ProposalOut"][];
+        };
+        /**
+         * Citation
+         * @description An event, or a passage of a file when `document_id` is given.
+         */
+        Citation: {
+            /** N */
+            n: number;
+            /** Event Id */
+            event_id: number;
+            /** Title */
+            title: string;
+            /** Document Id */
+            document_id?: number | null;
+            /** Page */
+            page?: number | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * Conditions
+         * @description An empty list or None means that anything is accepted.
+         */
+        Conditions: {
+            /** From */
+            from?: string | null;
+            /** To */
+            to?: string | null;
+            /** When */
+            when?: ("past" | "upcoming") | null;
+            /**
+             * Department Ids
+             * @default []
+             */
+            department_ids: number[];
+            /**
+             * Club Ids
+             * @default []
+             */
+            club_ids: number[];
+            /**
+             * Category Ids
+             * @default []
+             */
+            category_ids: number[];
+            /**
+             * Faculty Ids
+             * @default []
+             */
+            faculty_ids: number[];
+            /** Resource Person Type */
+            resource_person_type?: ("industry" | "academic" | "government" | "other") | null;
+            /** Missing */
+            missing?: ("any" | "circular" | "profile" | "attendance" | "report") | null;
+            /** Text Condition */
+            text_condition?: string | null;
+        };
         /** Correction */
         Correction: {
             /** Page */
             page: number;
             /** Text */
             text: string;
+        };
+        /** Count */
+        Count: {
+            /** Events */
+            events: number;
         };
         /** DepartmentEntry */
         DepartmentEntry: {
@@ -761,6 +1098,15 @@ export interface components {
              */
             report: "added" | "missing" | "not_due" | "not_needed";
         };
+        /** GroqStatus */
+        GroqStatus: {
+            /** Ready */
+            ready: boolean;
+            /** Model */
+            model: string;
+            /** Problem */
+            problem: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -798,6 +1144,30 @@ export interface components {
             /** Local Model */
             local_model: string | null;
         };
+        /** MessageOut */
+        MessageOut: {
+            /** Id */
+            id: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+            /** Model */
+            model: string | null;
+            /** Local */
+            local: boolean;
+            /** At */
+            at: string;
+            /** Proposals */
+            proposals: components["schemas"]["ProposalOut"][];
+            /** Reports */
+            reports: components["schemas"]["ReportCard"][];
+        };
         /** NewEntry */
         NewEntry: {
             /** Name */
@@ -829,6 +1199,46 @@ export interface components {
             /** Venue */
             venue?: string | null;
         };
+        /** NewReport */
+        NewReport: {
+            /** Question */
+            question: string;
+            /**
+             * @default {
+             *       "department_ids": [],
+             *       "club_ids": [],
+             *       "category_ids": [],
+             *       "faculty_ids": []
+             *     }
+             */
+            conditions: components["schemas"]["Conditions"];
+        };
+        /** NotChecked */
+        NotChecked: {
+            /** Event Id */
+            event_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_profile" | "not_confirmed" | "no_files" | "not_quoted" | "ai_limit" | "ai_failed";
+        };
+        /** OllamaStatus */
+        OllamaStatus: {
+            /** Ready */
+            ready: boolean;
+            /** Models */
+            models: string[];
+            /** Problem */
+            problem: string | null;
+        };
         /** PageOut */
         PageOut: {
             /** Page */
@@ -854,6 +1264,43 @@ export interface components {
             /** Is Hod */
             is_hod: boolean;
         };
+        /** ProposalOut */
+        ProposalOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "create_event" | "update_event" | "delete_event" | "review_event" | "assign_team" | "upload_document";
+            /** Event Id */
+            event_id: number | null;
+            /** Summary */
+            summary: string;
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "approved" | "rejected" | "expired";
+            /** Expires At */
+            expires_at: string;
+        };
+        /** Question */
+        Question: {
+            /** Text */
+            text: string;
+            /**
+             * Staged File Ids
+             * @default []
+             */
+            staged_file_ids: string[];
+        };
         /** Queue */
         Queue: {
             /** To Approve */
@@ -867,6 +1314,58 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** ReportCard */
+        ReportCard: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "running" | "ready" | "failed";
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "running" | "ready" | "failed";
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Found */
+            found: number | null;
+            conditions: components["schemas"]["Conditions"];
+            /** In Words */
+            in_words: string[];
+            result: components["schemas"]["Result"] | null;
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "running" | "ready" | "failed";
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Found */
+            found: number | null;
         };
         /** ResourcePersonIn */
         ResourcePersonIn: {
@@ -909,12 +1408,100 @@ export interface components {
             /** People */
             people: components["schemas"]["ResourcePersonIn"][];
         };
+        /** Result */
+        Result: {
+            /**
+             * Checked
+             * @default 0
+             */
+            checked: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["Row"][];
+            /**
+             * Not Checked
+             * @default []
+             */
+            not_checked: components["schemas"]["NotChecked"][];
+            /** Error */
+            error?: string | null;
+        };
         /** Return */
         Return: {
             /** Version */
             version: number;
             /** Reason */
             reason: string;
+        };
+        /** Row */
+        Row: {
+            /** Event Id */
+            event_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Department */
+            department: string;
+            /** Departments */
+            departments: string[];
+            /** People */
+            people: components["schemas"]["SpeakerRow"][];
+            /** Missing */
+            missing: string[];
+            source: components["schemas"]["Source"] | null;
+        };
+        /**
+         * Run
+         * @description Leave the conditions out to run the report again as it is.
+         */
+        Run: {
+            conditions?: components["schemas"]["Conditions"] | null;
+        };
+        /** Source */
+        Source: {
+            /** Document Id */
+            document_id: number;
+            /** Document */
+            document: string;
+            /** Page */
+            page: number;
+            /** Quote */
+            quote?: string | null;
+        };
+        /** SpeakerRow */
+        SpeakerRow: {
+            /** Name */
+            name: string;
+            /** Designation */
+            designation: string | null;
+            /** Organisation */
+            organisation: string | null;
+            /** Type */
+            type: string;
+            source: components["schemas"]["Source"] | null;
+        };
+        /** StagedFileOut */
+        StagedFileOut: {
+            /** Staged File Id */
+            staged_file_id: string;
+            /** Name */
+            name: string;
         };
         /** Team */
         Team: {
@@ -2026,6 +2613,505 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResourcePersonOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_status_api_ai_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_ai_mode_api_ai_mode_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiMode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_chat_api_chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_chat_api_chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_file_api_chat_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_attach_file_api_chat_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StagedFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_api_chat_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_proposal_api_proposals__proposal_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewEvent"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetails"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_report_api_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_events_api_reports_count_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Conditions"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Count"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_report_api_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_report_api_reports__report_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Run"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_report_api_reports__report_id__file_get: {
+        parameters: {
+            query: {
+                format: "docx" | "xlsx";
+            };
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -16,6 +16,21 @@ export const academicYear = (day: { year: number; month: number }) =>
 
 export const academicYearName = (year: number) => `${year}–${String(year + 1).slice(2)}`;
 
+/** The first and last days of the periods that people ask about. Odd semesters run from July to
+ * December, and even ones from January to June. */
+export function periods(): Record<'semester' | 'last_semester' | 'year' | 'last_year', [string, string]> {
+	const { year, month } = today();
+	const start = academicYear({ year, month });
+	const odd = (of: number): [string, string] => [`${of}-07-01`, `${of}-12-31`];
+	const even = (of: number): [string, string] => [`${of}-01-01`, `${of}-06-30`];
+	return {
+		semester: month >= 7 ? odd(year) : even(year),
+		last_semester: month >= 7 ? even(year) : odd(year - 1),
+		year: [`${start}-07-01`, `${start + 1}-06-30`],
+		last_year: [`${start - 1}-07-01`, `${start}-06-30`]
+	};
+}
+
 const monthName = (day: Temporal.PlainDate, month: 'short' | 'long' = 'short') =>
 	day.toLocaleString('en-GB', { month });
 

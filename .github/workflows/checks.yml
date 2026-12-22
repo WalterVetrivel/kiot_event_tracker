@@ -78,6 +78,11 @@ jobs:
           $script = [regex]::Match($page.Content, '/_app/immutable/[^"'']+\.js').Value
           $type = (Invoke-WebRequest "http://127.0.0.1:8000$script" -UseBasicParsing).Headers['Content-Type']
           if ($type -notmatch 'javascript') { throw "Scripts are sent as $type." }
+          Push-Location backend
+          ..\.venv\Scripts\python -m app.seed --reset
+          if ($LASTEXITCODE -ne 0) { throw 'The sample data could not be reset while the app runs.' }
+          Pop-Location
+          if (-not (Test-Path data\backups\*.db)) { throw 'The reset did not save a backup.' }
           powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -NoBrowser
           if ($LASTEXITCODE -ne 0) { throw 'A second start should find the running app.' }
           taskkill.exe /PID $app.Id /T /F

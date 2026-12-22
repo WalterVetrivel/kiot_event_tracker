@@ -1,6 +1,6 @@
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 
 	interface Props {
@@ -8,19 +8,35 @@
 		title: string;
 		/** Forms turn this off, so a stray click outside cannot lose what was typed. */
 		closeOnOutsideClick?: boolean;
+		wide?: boolean;
 		children: Snippet;
 		actions?: Snippet;
 	}
 
-	let { open = $bindable(), title, closeOnOutsideClick = true, children, actions }: Props =
-		$props();
+	let {
+		open = $bindable(),
+		title,
+		closeOnOutsideClick = true,
+		wide = false,
+		children,
+		actions
+	}: Props = $props();
 
 	const titleId = $props.id();
 	let dialog: HTMLDialogElement;
+	let heading: HTMLElement;
 
 	$effect(() => {
 		if (open && !dialog.open) dialog.showModal();
 		else if (!open && dialog.open) dialog.close();
+	});
+
+	// When the content changes to another step, focus follows it, as if a new modal opened.
+	let lastTitle = untrack(() => title);
+	$effect(() => {
+		if (title === lastTitle) return;
+		lastTitle = title;
+		if (dialog.open) heading.focus();
 	});
 
 	/** For browsers that do not know the closedby attribute. */
@@ -41,6 +57,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
 	bind:this={dialog}
+	class={{ wide }}
 	aria-labelledby={titleId}
 	closedby={closeOnOutsideClick ? 'any' : 'closerequest'}
 	onclose={() => (open = false)}
@@ -49,7 +66,7 @@
 	<div class="top">
 		<!-- Focus starts at the title, so the first Tab reaches the first control. -->
 		<!-- svelte-ignore a11y_autofocus -->
-		<h1 id={titleId} tabindex="-1" autofocus>{title}</h1>
+		<h1 bind:this={heading} id={titleId} tabindex="-1" autofocus>{title}</h1>
 		<Button icon={X} motion="turn" variant="quiet" label="Close" onclick={() => (open = false)} />
 	</div>
 	<div class="content">
@@ -86,6 +103,10 @@
 			@starting-style {
 				opacity: 0;
 			}
+		}
+
+		&.wide {
+			inline-size: min(60rem, calc(100vw - 2rem));
 		}
 
 		&:modal {
@@ -141,7 +162,8 @@
 
 	/* A bottom drawer on phones */
 	@media (width < 640px) {
-		dialog {
+		dialog,
+		dialog.wide {
 			inline-size: 100%;
 			max-inline-size: none;
 			max-block-size: 90dvh;

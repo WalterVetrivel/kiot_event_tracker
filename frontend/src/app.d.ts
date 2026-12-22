@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Opens the event at this step, such as from a "Review" button in a list. */
+			step?: 'review' | 'team' | 'edit';
+		}
 		// interface Platform {}
 	}
 }

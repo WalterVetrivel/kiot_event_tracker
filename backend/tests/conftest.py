@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import make_engine, update_tables
 from app.main import create_app
 from app.seed import add_sample_data
+from tests.helpers import Person
 
 
 @pytest.fixture
@@ -29,13 +31,40 @@ def engine(tmp_path: Path):
     engine.dispose()
 
 
-@pytest.fixture
-def seeded(engine: Engine) -> Engine:
+@pytest.fixture(scope="session")
+def sample_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The demo's starting data, made once and copied for each test."""
+    folder = tmp_path_factory.mktemp("sample") / "data"
+    engine = make_engine(folder)
+    update_tables(engine)
     with Session(engine) as session, session.begin():
         add_sample_data(session)
-    return engine
+    engine.dispose()
+    return folder
+
+
+@pytest.fixture
+def seeded(sample_data: Path, tmp_path: Path):
+    shutil.copytree(sample_data, tmp_path / "data")
+    engine = make_engine(tmp_path / "data")
+    yield engine
+    engine.dispose()
 
 
 @pytest.fixture
 def client(seeded: Engine, build_dir: Path) -> TestClient:
     return TestClient(create_app(seeded, build_dir), base_url="http://localhost")
+
+
+@pytest.fixture
+def people(seeded: Engine, build_dir: Path):
+    """Signs in as anyone, each in a browser of their own."""
+    app = create_app(seeded, build_dir)
+    signed_in: dict[int, Person] = {}
+
+    def person(user_id: int) -> Person:
+        if user_id not in signed_in:
+            signed_in[user_id] = Person(app, user_id)
+        return signed_in[user_id]
+
+    return person

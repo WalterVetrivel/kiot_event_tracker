@@ -1,6 +1,6 @@
 # Tasks
 
-KIOT Event Tracker, split into 22 tasks. Each task is one feature and one pull request (PR).
+KIOT Event Tracker, split into 22 tasks. Each task is one feature. Tasks 1 to 4 had a pull request (PR) each, and tasks 5 to 13 share one, as Walter asked.
 
 ## How each task is done
 
@@ -66,8 +66,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 5. Show events on the home screen
 
-- [ ] Done
-- **Branch:** `feature/05-home`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 3, task 4
 - **Includes:**
   - Upcoming and past events for faculty, and department events for HODs
@@ -77,8 +77,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 6. Add and edit events
 
-- [ ] Done
-- **Branch:** `feature/06-event-form`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 5
 - **Includes:**
   - Form for title, dates, departments and clubs, with a box to add a new one
@@ -89,8 +89,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 7. Approve and send back events
 
-- [ ] Done
-- **Branch:** `feature/07-approval`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 6
 - **Includes:**
   - Approve, send back with a reason, and send again
@@ -99,8 +99,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 8. Allocate the event team
 
-- [ ] Done
-- **Branch:** `feature/08-team`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 7
 - **Includes:**
   - HOD chooses the in-charge, together with approval or later
@@ -110,8 +110,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 9. Search, sort and filter events
 
-- [ ] Done
-- **Branch:** `feature/09-filters`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 5
 - **Includes:**
   - Search and sort
@@ -121,8 +121,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 10. Show the calendar
 
-- [ ] Done
-- **Branch:** `feature/10-calendar`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 5
 - **Includes:**
   - Month grid with events across their full dates
@@ -135,8 +135,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 11. Add event files
 
-- [ ] Done
-- **Branch:** `feature/11-files`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 8, task 9
 - **Includes:**
   - Upload, open and remove circulars, profiles, attendance, reports and other files
@@ -148,8 +148,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 12. Read text from files and scans
 
-- [ ] Done
-- **Branch:** `feature/12-ocr`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 11
 - **Includes:**
   - Background reading of PDF, Word, Excel and PowerPoint files
@@ -159,8 +159,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 13. Record resource persons
 
-- [ ] Done
-- **Branch:** `feature/13-resource-persons`
+- [x] Done
+- **Branch:** `feature/05-13-events-and-files`
 - **Needs:** task 11
 - **Includes:**
   - Name, designation, organisation and type for each person

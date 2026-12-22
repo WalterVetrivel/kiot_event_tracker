@@ -71,12 +71,12 @@ jobs:
             Start-Sleep -Seconds 2
             if ($app.HasExited) { throw 'The start script stopped early.' }
             if ((Get-Date) -gt $deadline) { throw 'The app did not start in time.' }
-            try { $health = Invoke-RestMethod http://localhost:8000/api/health -TimeoutSec 2 } catch { $health = $null }
+            try { $health = Invoke-RestMethod http://127.0.0.1:8000/api/health -TimeoutSec 2 } catch { $health = $null }
           } until ($health.status -eq 'ok')
-          $page = Invoke-WebRequest http://localhost:8000/ -UseBasicParsing
+          $page = Invoke-WebRequest http://127.0.0.1:8000/ -UseBasicParsing
           if ($page.Content -notmatch '_app/immutable') { throw 'The web app was not served.' }
           $script = [regex]::Match($page.Content, '/_app/immutable/[^"'']+\.js').Value
-          $type = (Invoke-WebRequest "http://localhost:8000$script" -UseBasicParsing).Headers['Content-Type']
+          $type = (Invoke-WebRequest "http://127.0.0.1:8000$script" -UseBasicParsing).Headers['Content-Type']
           if ($type -notmatch 'javascript') { throw "Scripts are sent as $type." }
           powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -NoBrowser
           if ($LASTEXITCODE -ne 0) { throw 'A second start should find the running app.' }

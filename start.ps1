@@ -43,9 +43,10 @@ function Test-BuildNeeded {
     return $newest -gt (Get-Item $built).LastWriteTimeUtc
 }
 
-function Test-AppReady([string]$Url) {
+# Asks 127.0.0.1, because Windows tries "localhost" over IPv6 first and waits two seconds for it.
+function Test-AppReady([int]$Port) {
     try {
-        return (Invoke-RestMethod "$Url/api/health" -TimeoutSec 2).app -eq 'kiot-event-tracker'
+        return (Invoke-RestMethod "http://127.0.0.1:$Port/api/health" -TimeoutSec 5).app -eq 'kiot-event-tracker'
     } catch { return $false }
 }
 
@@ -59,7 +60,7 @@ $portLine = Get-Content '.env' | Where-Object { $_ -match '^\s*PORT\s*=\s*(\d+)\
 if ($portLine) { $port = [int]($portLine -replace '\D', '') }
 $url = "http://localhost:$port"
 
-if (Test-AppReady $url) {
+if (Test-AppReady $port) {
     Write-Host "The app is already running at $url"
     if (-not $NoBrowser) { Start-Process $url }
     exit 0
@@ -107,7 +108,7 @@ $server = Start-Process (Resolve-Path $venvPython) -ArgumentList '-m', 'app' -Wo
 $null = $server.Handle  # Keeps the exit code readable after the app stops.
 try {
     $deadline = (Get-Date).AddSeconds(60)
-    while (-not (Test-AppReady $url)) {
+    while (-not (Test-AppReady $port)) {
         if ($server.HasExited) { Stop-WithMessage "The app could not start. If another program uses port $port, change PORT in .env." }
         if ((Get-Date) -gt $deadline) { Stop-WithMessage 'The app did not answer within a minute.' }
         Start-Sleep -Milliseconds 300

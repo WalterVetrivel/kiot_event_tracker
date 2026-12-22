@@ -8,7 +8,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import auth, documents, events, health, lists
+from app.api import assistant, auth, documents, events, health, lists, reports
 from app.api.deps import SESSION_COOKIE
 from app.config import PROJECT_DIR, get_settings
 from app.db import make_engine
@@ -22,7 +22,7 @@ from app.web import install_web_app
 
 
 def add_routes(app: FastAPI) -> None:
-    for area in (health, auth, lists, events, documents):
+    for area in (health, auth, lists, events, documents, assistant, reports):
         app.include_router(area.router, prefix="/api")
 
 

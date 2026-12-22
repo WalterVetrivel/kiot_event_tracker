@@ -39,7 +39,9 @@ class MeaningModel:
                 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
                 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
                 from fastembed import TextEmbedding
+                from loguru import logger
 
+                logger.disable("fastembed")  # The warning below says it in plain words.
                 self.model = TextEmbedding(MODEL, cache_dir=str(folder), threads=2)
             except Exception as error:  # A blocked library, no internet or a damaged download
                 self.next_try = time.monotonic() + RETRY_AFTER

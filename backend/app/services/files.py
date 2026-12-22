@@ -7,6 +7,7 @@ import warnings
 import zipfile
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO
 
@@ -17,11 +18,12 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.limits import MAX_FILE_BYTES, too_large
-from app.models import Document, Event, User
+from app.models import Document, Event, StagedFile, User, utc_now, utc_text
 from app.services import events as rules
 
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024
 MAX_PIXELS = 100_000_000
+STAGED_FOR = timedelta(days=2)  # Longer than a proposal that uses the file can wait
 
 
 @dataclass(frozen=True)
@@ -115,6 +117,51 @@ def tidy_name(name: str, kind: Kind) -> str:
     return f"{stem[:180]}.{ending}"
 
 
+@dataclass(frozen=True)
+class Upload:
+    """A file whose content has been checked."""
+
+    content: bytes
+    name: str
+    kind: Kind
+    sha256: str
+
+
+def check_upload(file: BinaryIO, name: str) -> Upload:
+    content = file.read(MAX_FILE_BYTES + 1)
+    if len(content) > MAX_FILE_BYTES:
+        raise too_large()
+    if not content:
+        raise wrong_type("This file is empty.")
+    kind = recognise(file)
+    return Upload(content, tidy_name(name, kind), kind, hashlib.sha256(content).hexdigest())
+
+
+def store(db: Session, upload: Upload) -> Path:
+    folder = files_folder(db)
+    folder.mkdir(parents=True, exist_ok=True)
+    stored = folder / f"{secrets.token_hex(16)}.{upload.kind.ending}"
+    stored.write_bytes(upload.content)
+    return stored
+
+
+def check_participants(file_type: str, participant_count: int | None) -> int | None:
+    if file_type == "attendance" and participant_count is None:
+        message = "Enter how many people attended."
+        raise ApiError(422, "validation_failed", message, {"participant_count": message})
+    return participant_count if file_type == "attendance" else None
+
+
+def duplicate_file() -> ApiError:
+    return ApiError(409, "duplicate_file", "This file is already on the event.")
+
+
+def check_new(db: Session, event: Event, sha256: str) -> None:
+    same = select(Document.id).where(Document.event_id == event.id, Document.sha256 == sha256)
+    if db.scalar(same):
+        raise duplicate_file()
+
+
 def add_document(
     db: Session,
     person: User,
@@ -126,38 +173,19 @@ def add_document(
     via_assistant: bool = False,
 ) -> Document:
     event = rules.start_change(db, person, event_id, "files", None)
-    if file_type == "attendance" and participant_count is None:
-        message = "Enter how many people attended."
-        raise ApiError(422, "validation_failed", message, {"participant_count": message})
-    if file_type != "attendance":
-        participant_count = None
+    participant_count = check_participants(file_type, participant_count)
+    upload = check_upload(file, name)
+    check_new(db, event, upload.sha256)
 
-    content = file.read(MAX_FILE_BYTES + 1)
-    if len(content) > MAX_FILE_BYTES:
-        raise too_large()
-    if not content:
-        raise wrong_type("This file is empty.")
-    kind = recognise(file)
-    name = tidy_name(name, kind)
-    checksum = hashlib.sha256(content).hexdigest()
-    duplicate = ApiError(409, "duplicate_file", "This file is already on the event.")
-    if db.scalar(
-        select(Document.id).where(Document.event_id == event.id, Document.sha256 == checksum)
-    ):
-        raise duplicate
-
-    folder = files_folder(db)
-    folder.mkdir(parents=True, exist_ok=True)
-    stored = folder / f"{secrets.token_hex(16)}.{kind.ending}"
-    stored.write_bytes(content)
+    stored = store(db, upload)
     document = Document(
         event_id=event.id,
         type=file_type,
-        original_name=name,
+        original_name=upload.name,
         stored_name=stored.name,
-        mime_type=kind.mime_type,
-        size_bytes=len(content),
-        sha256=checksum,
+        mime_type=upload.kind.mime_type,
+        size_bytes=len(upload.content),
+        sha256=upload.sha256,
         participant_count=participant_count,
         uploaded_by=person.id,
     )
@@ -167,7 +195,7 @@ def add_document(
         event,
         person,
         "file_added",
-        after={"type": file_type, "name": name},
+        after={"type": file_type, "name": upload.name},
         via_assistant=via_assistant,
     )
     try:
@@ -175,11 +203,43 @@ def add_document(
     except IntegrityError:  # The same file arrived twice at once.
         db.rollback()
         stored.unlink(missing_ok=True)
-        raise duplicate from None
+        raise duplicate_file() from None
     except BaseException:
         stored.unlink(missing_ok=True)
         raise
     return document
+
+
+# Files attached in the chat, which belong to no event until the person approves
+
+
+def stage_file(db: Session, person: User, file: BinaryIO, name: str) -> StagedFile:
+    upload = check_upload(file, name)
+    stored = store(db, upload)
+    staged = StagedFile(
+        id=f"f_{secrets.token_hex(4)}",
+        user_id=person.id,
+        original_name=upload.name,
+        stored_name=stored.name,
+        mime_type=upload.kind.mime_type,
+        size_bytes=len(upload.content),
+        sha256=upload.sha256,
+        expires_at=utc_text(datetime.now(UTC) + STAGED_FOR),
+    )
+    db.add(staged)
+    try:
+        db.commit()
+    except BaseException:
+        stored.unlink(missing_ok=True)
+        raise
+    return staged
+
+
+def get_staged(db: Session, person: User, staged_id: str) -> StagedFile:
+    staged = db.get(StagedFile, staged_id)
+    if staged is None or staged.user_id != person.id or staged.expires_at <= utc_now():
+        raise ApiError(404, "not_found", "This attached file is no longer here. Attach it again.")
+    return staged
 
 
 def get_document(db: Session, person: User, document_id: int) -> Document:

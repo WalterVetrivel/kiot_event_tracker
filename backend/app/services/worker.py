@@ -7,7 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine
 
-from app.services import cleanup, reading, search
+from app.services import cleanup, reading, reports, search
 from app.services.meaning import meaning
 
 LOG = logging.getLogger("uvicorn.error")
@@ -38,6 +38,7 @@ class Worker:
     def run(self) -> None:
         next_cleanup = 0.0
         self.attempt(reading.requeue_unfinished)
+        self.attempt(reports.stop_unfinished)
         self.attempt(search.index_older_files)
         while not self.stopping:
             if time.monotonic() >= next_cleanup:

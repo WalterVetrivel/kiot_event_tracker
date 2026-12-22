@@ -15,6 +15,7 @@ class ApiError(Exception):
         message: str,
         fields: dict[str, str] | None = None,
         current: object | None = None,
+        retry_after: int | None = None,
     ) -> None:
         super().__init__(message)
         self.status = status
@@ -23,15 +24,22 @@ class ApiError(Exception):
         self.fields = fields
         # The event as it is now, when someone else changed it first.
         self.current = current
+        self.retry_after = retry_after  # Seconds to wait, when a limit is reached.
 
 
-def error_response(error: ApiError) -> JSONResponse:
+def error_body(error: ApiError) -> dict[str, object]:
     body: dict[str, object] = {"code": error.code, "message": error.message}
     if error.fields:
         body["fields"] = error.fields
     if error.current is not None:
         body["current"] = jsonable_encoder(error.current)
-    return JSONResponse({"error": body}, status_code=error.status)
+    if error.retry_after is not None:
+        body["retry_after"] = error.retry_after
+    return body
+
+
+def error_response(error: ApiError) -> JSONResponse:
+    return JSONResponse({"error": error_body(error)}, status_code=error.status)
 
 
 def plain(problem: dict) -> str:

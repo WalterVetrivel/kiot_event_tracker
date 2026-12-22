@@ -4,13 +4,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import Database, SignedIn
 from app.api.shapes import Ref
-from app.dates import academic_year_dates
-from app.models import Category, Club, Department, Event, EventMember, User
+from app.models import Category, Club, Department
 from app.services import events as rules
 
 router = APIRouter(tags=["lists"])
@@ -103,17 +102,6 @@ def academic_years(db: Database, person: SignedIn) -> list[int]:
 
 @router.get("/faculty")
 def faculty(db: Database, person: SignedIn, academic_year: int | None = None) -> list[FacultyEntry]:
-    counted = [Event.id == EventMember.event_id, Event.deleted_at.is_(None)]
-    if academic_year is not None:
-        counted.append(Event.start_date.between(*academic_year_dates(academic_year)))
-    query = (
-        select(User, func.count(Event.id))
-        .outerjoin(EventMember, EventMember.user_id == User.id)
-        .outerjoin(Event, and_(*counted))
-        .where(User.active)
-        .group_by(User.id)
-        .order_by(User.department_id, User.name)
-    )
     return [
         FacultyEntry(
             id=user.id,
@@ -122,5 +110,5 @@ def faculty(db: Database, person: SignedIn, academic_year: int | None = None) ->
             is_hod=user.department.hod_user_id == user.id,
             event_count=count,
         )
-        for user, count in db.execute(query)
+        for user, count in rules.faculty_counts(db, academic_year)
     ]

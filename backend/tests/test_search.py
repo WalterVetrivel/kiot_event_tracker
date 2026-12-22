@@ -2,17 +2,15 @@
 
 import hashlib
 import re
-import shutil
 
 import numpy
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.db import make_engine
 from app.main import create_app
 from app.models import Document, DocumentChunk, DocumentPage, Event, User
-from app.services import reading, search
+from app.services import search
 from app.services.meaning import meaning
 from tests.helpers import ARUN, CSE_HOD, DIVYA, KARTHIK, SURESH, Person
 
@@ -37,26 +35,6 @@ class StandInModel:
 @pytest.fixture
 def by_meaning(monkeypatch):
     monkeypatch.setattr(meaning, "model", StandInModel())
-
-
-@pytest.fixture(scope="module")
-def _read(sample_data, tmp_path_factory):
-    """The sample files with their text read, made once because scans take a moment."""
-    folder = tmp_path_factory.mktemp("read") / "data"
-    shutil.copytree(sample_data, folder)
-    engine = make_engine(folder)
-    while reading.read_next(engine):
-        pass
-    engine.dispose()
-    return folder
-
-
-@pytest.fixture
-def sample_data_read(_read, tmp_path):
-    shutil.copytree(_read, tmp_path / "read")
-    engine = make_engine(tmp_path / "read")
-    yield engine
-    engine.dispose()
 
 
 def find(engine, question, person=KARTHIK, attendance=True, **more):
@@ -88,22 +66,22 @@ def test_long_pages_are_cut_with_an_overlap():
         ("Show it to the judges in four minutes", "Smart-Campus-Hackathon-opening-slides.pptx"),
     ],
 )
-def test_phrases_find_the_right_file(sample_data_read, by_meaning, phrase, document):
-    while search.add_meanings(sample_data_read):
+def test_phrases_find_the_right_file(read, by_meaning, phrase, document):
+    while search.add_meanings(read):
         pass
-    found = find(sample_data_read, phrase)
+    found = find(read, phrase)
     assert document in [passage.document for passage in found[:2]]
     assert len(found) == 5
 
 
-def test_slides_name_the_page(sample_data_read):
-    first = find(sample_data_read, "choose a problem on the campus, build for 24 hours")[0]
+def test_slides_name_the_page(read):
+    first = find(read, "choose a problem on the campus, build for 24 hours")[0]
     assert (first.document, first.page) == ("Smart-Campus-Hackathon-opening-slides.pptx", 2)
     assert first.event == "Smart Campus Hackathon"
 
 
-def test_meaning_finds_other_words(sample_data_read, by_meaning):
-    with Session(sample_data_read) as db:
+def test_meaning_finds_other_words(read, by_meaning):
+    with Session(read) as db:
         document = db.scalar(
             select(Document).where(Document.original_name == "Cloud-Skills-Workshop-report.docx")
         )
@@ -112,75 +90,73 @@ def test_meaning_finds_other_words(sample_data_read, by_meaning):
         document_id = document.id
         # Leaves only words that the passage does not have.
         assert not search.by_words(db, "attendees lengthier", lambda query: query)
-    assert not find(sample_data_read, "attendees lengthier")
-    while search.add_meanings(sample_data_read):
+    assert not find(read, "attendees lengthier")
+    while search.add_meanings(read):
         pass
-    best = find(sample_data_read, "attendees lengthier sessions")[0]
+    best = find(read, "attendees lengthier sessions")[0]
     assert (best.document_id, best.page) == (document_id, 3)
 
 
-def test_symbols_cannot_break_a_search(sample_data_read):
+def test_symbols_cannot_break_a_search(read):
     for question in ['"', "NEAR(", "a* OR b:c ^d -e", "'; DROP TABLE events; --", "", "   ?"]:
-        find(sample_data_read, question)
+        find(read, question)
 
 
-def test_attendance_is_left_out_when_asked(sample_data_read, by_meaning):
-    while search.add_meanings(sample_data_read):
+def test_attendance_is_left_out_when_asked(read, by_meaning):
+    while search.add_meanings(read):
         pass
     names = "Aarthi Bharath Chitra attendance participants CSE year II"
-    assert "attendance" in {p.type for p in find(sample_data_read, names)}
-    assert "attendance" not in {p.type for p in find(sample_data_read, names, attendance=False)}
-    assert not find(sample_data_read, names, attendance=False, file_type="attendance")
+    assert "attendance" in {p.type for p in find(read, names)}
+    assert "attendance" not in {p.type for p in find(read, names, attendance=False)}
+    assert not find(read, names, attendance=False, file_type="attendance")
 
 
-def test_filters(sample_data_read):
-    with Session(sample_data_read) as db:
+def test_filters(read):
+    with Session(read) as db:
         event = db.scalar(select(Event).where(Event.title == "Cloud Skills Workshop"))
-    found = find(sample_data_read, "cloud students", event_id=event.id, file_type="report")
+    found = find(read, "cloud students", event_id=event.id, file_type="report")
     assert [p.document for p in found] == ["Cloud-Skills-Workshop-report.docx"]
 
 
-def test_only_files_the_person_may_read(sample_data_read):
-    with Session(sample_data_read) as db:
+def test_only_files_the_person_may_read(read):
+    with Session(read) as db:
         event = db.scalar(select(Event).where(Event.title == "Bridge Design Contest"))
         event.state = "pending"
         db.commit()
     phrase = "strongest bridge held 87 kilograms"
     for person in (ARUN, SURESH, CSE_HOD, DIVYA):
-        assert "Bridge Design Contest" not in {
-            p.event for p in find(sample_data_read, phrase, person)
-        }
+        assert "Bridge Design Contest" not in {p.event for p in find(read, phrase, person)}
 
 
-def test_corrected_text_is_searched_and_removed_files_are_not(sample_data_read, build_dir):
-    person = Person(create_app(sample_data_read, build_dir), CSE_HOD)
-    first = find(sample_data_read, "every student set up a virtual machine")[0]
+def test_corrected_text_is_searched_and_removed_files_are_not(read, build_dir):
+    person = Person(create_app(read, build_dir), CSE_HOD)
+    first = find(read, "every student set up a virtual machine")[0]
     body = {"page": 1, "text": "A pelican visited the workshop."}
     assert person.send("PATCH", f"/documents/{first.document_id}/text", body).status_code == 200
-    assert find(sample_data_read, "pelican")[0].document_id == first.document_id
+    assert find(read, "pelican")[0].document_id == first.document_id
     assert first.document_id not in {
-        p.document_id for p in find(sample_data_read, "every student set up a virtual machine")
+        p.document_id for p in find(read, "every student set up a virtual machine")
     }
     assert person.send("DELETE", f"/documents/{first.document_id}").status_code == 204
-    assert not find(sample_data_read, "pelican")
-    with Session(sample_data_read) as db:  # The word index agrees with the table.
+    assert not find(read, "pelican")
+    with Session(read) as db:  # The word index agrees with the table.
         db.execute(text("INSERT INTO chunk_search (chunk_search) VALUES ('integrity-check')"))
 
 
-def test_files_read_by_an_older_version_are_indexed(sample_data_read):
-    with Session(sample_data_read) as db:
+def test_files_read_by_an_older_version_are_indexed(read):
+    with Session(read) as db:
         before = db.scalars(select(DocumentChunk.text).order_by(DocumentChunk.document_id)).all()
         db.execute(text("DELETE FROM document_chunks"))
         db.commit()
         assert db.scalar(select(DocumentPage.page).limit(1))
-    assert not find(sample_data_read, "bridge")
-    search.index_older_files(sample_data_read)
-    with Session(sample_data_read) as db:
+    assert not find(read, "bridge")
+    search.index_older_files(read)
+    with Session(read) as db:
         after = db.scalars(select(DocumentChunk.text).order_by(DocumentChunk.document_id)).all()
     assert before == after
 
 
-def test_search_works_without_the_model(sample_data_read, monkeypatch, tmp_path):
+def test_search_works_without_the_model(read, monkeypatch, tmp_path):
     import fastembed
 
     def blocked(*args, **options):
@@ -190,4 +166,4 @@ def test_search_works_without_the_model(sample_data_read, monkeypatch, tmp_path)
     monkeypatch.setattr(meaning, "model", None)
     monkeypatch.setattr(meaning, "next_try", 0.0)
     assert not meaning.load(tmp_path)
-    assert find(sample_data_read, "strongest bridge held")[0].event == "Bridge Design Contest"
+    assert find(read, "strongest bridge held")[0].event == "Bridge Design Contest"

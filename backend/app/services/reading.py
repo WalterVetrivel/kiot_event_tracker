@@ -1,5 +1,6 @@
 """Reads the text of event files, using OCR for scans and pictures."""
 
+import os
 import re
 import shutil
 from collections.abc import Iterator
@@ -17,8 +18,9 @@ from PIL import Image, ImageOps
 from sqlalchemy import Engine, delete, select, update
 from sqlalchemy.orm import Session
 
+from app.assistant.reading import suggest_people
 from app.config import get_settings
-from app.models import Document, DocumentPage
+from app.models import Document, DocumentPage, ResourcePerson
 from app.services import search
 from app.services.files import files_folder
 
@@ -173,6 +175,8 @@ def set_tesseract_path() -> None:
     path = get_settings().tesseract_path
     found = path if Path(path).is_file() else shutil.which("tesseract")
     pytesseract.pytesseract.tesseract_cmd = found or path
+    # One thread is as fast for a single page, and leaves the laptop free for other work.
+    os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 
 
 def tesseract_found() -> bool:
@@ -283,6 +287,7 @@ def read_next(engine: Engine) -> bool:
     except Exception:  # Damaged files make the libraries fail in many different ways.
         problem = "This file is damaged and its text cannot be read."
 
+    suggested = suggest_speakers(engine, document_id, pages)
     with Session(engine) as db, db.begin():
         # The file may have been removed while it was being read.
         if db.get(Document, document_id) is None:
@@ -299,6 +304,11 @@ def read_next(engine: Engine) -> bool:
             for page in pages
         )
         search.replace_passages(db, document_id, [(page.number, page.text) for page in pages])
+        event_id = db.get(Document, document_id).event_id
+        db.add_all(
+            ResourcePerson(event_id=event_id, document_id=document_id, **details)
+            for details in suggested
+        )
         unclear = any(is_unclear(p.source, p.confidence) for p in pages)
         status = "failed" if problem else "check_text" if unclear else "ready"
         db.execute(
@@ -307,6 +317,24 @@ def read_next(engine: Engine) -> bool:
             .values(index_status=status, index_error=problem)
         )
     return True
+
+
+def suggest_speakers(engine: Engine, document_id: int, pages: list[Page]) -> list[dict]:
+    """Asks the assistant's model who a new profile is about. They count only once someone
+    confirms them."""
+    text = "\n\n".join(page.text for page in pages).strip()
+    with Session(engine) as db:
+        document = db.get(Document, document_id)
+        if not text or document is None or document.type != "profile":
+            return []
+        known = db.scalars(
+            select(ResourcePerson.name).where(ResourcePerson.event_id == document.event_id)
+        ).all()
+        already = {name.lower() for name in known}
+        if any(name in text.lower() for name in already):
+            return []
+        found = suggest_people(db, document, text)
+    return [person for person in found if person["name"].lower() not in already]
 
 
 def is_unclear(source: str, confidence: float | None) -> bool:

@@ -50,8 +50,9 @@
 				type: person.type,
 				document_id: person.document_id
 			}));
-			// A new profile usually means a new person.
-			return known.length && !profileId ? known : [...known, blank()];
+			// A new profile usually means a new person, who may already be filled in from it.
+			const filled = known.some((row) => !profileId || row.document_id === profileId);
+			return filled ? known : [...known, blank()];
 		})
 	);
 	const unconfirmed = $derived(event.resource_persons.some((person) => !person.confirmed));

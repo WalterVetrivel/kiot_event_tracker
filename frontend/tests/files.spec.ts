@@ -100,10 +100,14 @@ test('adding a profile asks for the resource person', async ({ page }) => {
 	await upload.getByRole('button', { name: 'Add file' }).click();
 
 	const form = page.getByRole('dialog', { name: 'Resource persons' });
+	// The assistant's model suggests a name from the file, but a person decides.
+	await expect(form.getByLabel('Name')).not.toHaveValue('', { timeout: 25_000 });
+	await form.getByLabel('Name').fill('');
 	await form.getByRole('button', { name: 'Confirm details' }).click();
 	await expect(form.getByLabel('Name')).toBeFocused();
 	await form.getByLabel('Name').fill('Asha Menon');
 	await form.getByLabel('Type').selectOption('Industry');
+	await form.getByLabel(/Designation/).fill('');
 	await form.getByLabel(/Organisation/).fill('Example Cloud Ltd');
 	await expect(form.getByLabel(/^Profile/)).toHaveValue(/\d+/);
 	await form.getByRole('button', { name: 'Confirm details' }).click();

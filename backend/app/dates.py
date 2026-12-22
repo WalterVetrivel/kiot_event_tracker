@@ -17,3 +17,14 @@ def academic_year(day: date) -> int:
 
 def academic_year_dates(year: int) -> tuple[date, date]:
     return date(year, 7, 1), date(year + 1, 6, 30)
+
+
+def semester(day: date) -> tuple[date, date]:
+    """Odd semesters run from July to December, and even ones from January to June."""
+    if day.month >= 7:
+        return date(day.year, 7, 1), date(day.year, 12, 31)
+    return date(day.year, 1, 1), date(day.year, 6, 30)
+
+
+def in_words(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"

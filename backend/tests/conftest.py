@@ -1,15 +1,22 @@
+import os
 import shutil
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import make_engine, update_tables
 from app.main import create_app
 from app.seed import add_sample_data
+from app.services import reading
 from tests.helpers import Person
+
+# The search model is never downloaded for tests.
+os.environ["HF_HUB_OFFLINE"] = "1"
 
 
 @pytest.fixture
@@ -49,6 +56,33 @@ def seeded(sample_data: Path, tmp_path: Path):
     engine = make_engine(tmp_path / "data")
     yield engine
     engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def read_data(sample_data: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The starting data with the text of every file read, which takes a few seconds."""
+    folder = tmp_path_factory.mktemp("read") / "data"
+    shutil.copytree(sample_data, folder)
+    engine = make_engine(folder)
+    while reading.read_next(engine):
+        pass
+    engine.dispose()
+    return folder
+
+
+@pytest.fixture
+def read(read_data: Path, tmp_path: Path):
+    shutil.copytree(read_data, tmp_path / "data")
+    engine = make_engine(tmp_path / "data")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def no_real_models(monkeypatch: pytest.MonkeyPatch):
+    """A key in .env or a running Ollama must not change what the tests do."""
+    monkeypatch.setattr(get_settings(), "groq_api_key", SecretStr(""))
+    monkeypatch.setattr(get_settings(), "ollama_url", "http://127.0.0.1:9")
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-import type { ActivityEntry, CalendarEvent, DocumentInfo, EventDetails, EventInfo, FileType } from './api.ts';
+import type { ActivityEntry, CalendarEvent, Report, DocumentInfo, EventDetails, EventInfo, FileType } from './api.ts';
 import { dateRange, today } from './dates.ts';
 
 export const FILE_TYPES: Record<FileType, string> = {
@@ -17,6 +17,16 @@ export const PERSON_TYPES = {
 	government: 'Government',
 	other: 'Other'
 } as const;
+
+/** Why a report could not check an event. */
+export const WHY_NOT: Record<NonNullable<Report['result']>['not_checked'][number]['reason'], string> = {
+	no_profile: 'No resource person profile',
+	not_confirmed: 'Resource person details not confirmed',
+	no_files: 'No files to read',
+	not_quoted: 'The assistant found no exact words to support its answer',
+	ai_limit: 'The assistant’s limit was reached',
+	ai_failed: 'The assistant could not check this one'
+};
 
 export const missingFiles = (event: EventInfo) =>
 	NEEDED.filter((type) => event.files[type] === 'missing');

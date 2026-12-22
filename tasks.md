@@ -1,6 +1,6 @@
 # Tasks
 
-KIOT Event Tracker, split into 22 tasks. Each task is one feature. Tasks 1 to 4 had a pull request (PR) each, and tasks 5 to 13 share one, as Walter asked.
+KIOT Event Tracker, split into 22 tasks. Each task is one feature. Tasks 1 to 4 had a pull request (PR) each, tasks 5 to 13 share one, and tasks 14 to 20 share another, as Walter asked.
 
 ## How each task is done
 
@@ -171,8 +171,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 14. Search inside files
 
-- [ ] Done
-- **Branch:** `feature/14-file-search`
+- [x] Done
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 12
 - **Includes:**
   - Passages indexed by keyword and by meaning
@@ -182,30 +182,32 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 ### 15. Answer questions with Groq
 
 - [ ] Done
-- **Branch:** `feature/15-assistant`
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 13, task 14
 - **Includes:**
   - Assistant on the right, or behind a button on mobile
   - Answers from events and files, with sources that open
   - Suggested details when a resource person profile is added
   - Attendance sheets kept out of anything sent to Groq
+- **Still open:** Built and tested with a stand-in model. Score it with a real one, on Walter's laptop: `python -m app.score`.
 - **Done when:** At least 18 of 20 agreed questions are right, with the right source.
 
 ### 16. Switch to local Ollama models
 
 - [ ] Done
-- **Branch:** `feature/16-ollama`
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 15
 - **Includes:**
   - Switch between Groq and Ollama, remembered for each person
   - List of installed models that support tools
   - Clear message when Ollama is not running
+- **Still open:** Built and tested with a stand-in model. Score it with a real one, on Walter's laptop: `python -m app.score`.
 - **Done when:** The 20 questions are scored on each local model, and nothing goes to Groq in Ollama mode.
 
 ### 17. Create reports
 
-- [ ] Done
-- **Branch:** `feature/17-reports`
+- [x] Done
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 13
 - **Includes:**
   - Reports page with conditions to choose
@@ -216,18 +218,19 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 ### 18. Ask the assistant for reports
 
 - [ ] Done
-- **Branch:** `feature/18-assistant-reports`
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 16, task 17
 - **Includes:**
   - Turn a question into conditions the person can change
   - Check file text for conditions such as “participants asked for a longer session”
   - Progress while files are checked
+- **Still open:** Built and tested with a stand-in model. Score it with a real one, on Walter's laptop: `python -m app.score`.
 - **Done when:** “Which events last semester had industry resource persons?” gives the right report.
 
 ### 19. Make changes through the assistant
 
-- [ ] Done
-- **Branch:** `feature/19-assistant-changes`
+- [x] Done
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 8, task 16
 - **Includes:**
   - Prepare an add, edit, delete, approval or team change
@@ -237,8 +240,8 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 20. Add files through the assistant
 
-- [ ] Done
-- **Branch:** `feature/20-assistant-files`
+- [x] Done
+- **Branch:** `feature/14-20-assistant-and-reports`
 - **Needs:** task 19
 - **Includes:**
   - Attach a file in the chat

@@ -40,6 +40,20 @@ class DocumentPage(Base):
     ocr_confidence: Mapped[float | None]
 
 
+class DocumentChunk(Base):
+    """A passage of up to 300 words. The database keeps its words in the search index."""
+
+    __tablename__ = "document_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
+    page: Mapped[int]
+    position: Mapped[int]
+    text: Mapped[str]
+    # 384 float32 values, or empty until the passage has been indexed by meaning.
+    embedding: Mapped[bytes] = mapped_column(default=b"")
+
+
 class ResourcePerson(Base):
     __tablename__ = "resource_persons"
 

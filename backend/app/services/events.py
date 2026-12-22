@@ -1,6 +1,6 @@
 """Every rule about events: who sees them, who may change them, and what a change does.
 
-Web routes and, later, assistant tools both call these functions, so a rule is written once.
+Web routes and assistant tools both call these functions, so a rule is written once.
 """
 
 from collections.abc import Iterable
@@ -400,16 +400,7 @@ def set_team(
     return save(db, event)
 
 
-def replace_team(
-    db: Session,
-    event: Event,
-    person: User,
-    in_charge_id: int,
-    member_ids: Iterable[int],
-    via_assistant: bool,
-) -> bool:
-    ids = {in_charge_id, *member_ids}
-    before = team_in_words(event)
+def find_team(db: Session, event: Event, in_charge_id: int, ids: set[int]) -> dict[int, User]:
     already = {member.user_id for member in event.members}
     people = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))}
     for user_id in ids:
@@ -422,6 +413,20 @@ def replace_team(
                 "Check the team.",
                 {field: "This person is not in the list any more. Choose again."},
             )
+    return people
+
+
+def replace_team(
+    db: Session,
+    event: Event,
+    person: User,
+    in_charge_id: int,
+    member_ids: Iterable[int],
+    via_assistant: bool,
+) -> bool:
+    ids = {in_charge_id, *member_ids}
+    before = team_in_words(event)
+    people = find_team(db, event, in_charge_id, ids)
     # The old team goes first, because the table never holds two in-charges at once.
     with db.no_autoflush:
         old = {member.user_id: member.role for member in event.members}
@@ -461,6 +466,9 @@ class Filters:
     faculty: int | None = None
     role: str | None = None
     missing: str | None = None
+    first: date | None = None
+    last: date | None = None
+    state: str | None = None
     deleted: bool = False
     sort: str = "nearest"
     page: int = 1
@@ -527,6 +535,12 @@ def matching(person: User, filters: Filters) -> Select[tuple[Event]]:
     if filters.academic_year is not None:
         first, last = academic_year_dates(filters.academic_year)
         query = query.where(Event.start_date.between(first, last))
+    if filters.first is not None:
+        query = query.where(Event.start_date >= filters.first)
+    if filters.last is not None:
+        query = query.where(Event.start_date <= filters.last)
+    if filters.state is not None:
+        query = query.where(Event.state == filters.state)
     if filters.department is not None:
         query = query.where(joins_department(filters.department))
     if filters.club is not None:
@@ -640,3 +654,19 @@ def academic_years(db: Session, person: User) -> list[int]:
     """Years that have events this person can see, and always the current one."""
     days = db.scalars(select(Event.start_date).where(visible_to(person)).distinct())
     return sorted({academic_year(day) for day in days} | {academic_year(today())}, reverse=True)
+
+
+def faculty_counts(db: Session, year: int | None = None) -> list[tuple[User, int]]:
+    """Everyone who can be on a team, with how many events each has in the academic year."""
+    counted = [Event.id == EventMember.event_id, Event.deleted_at.is_(None)]
+    if year is not None:
+        counted.append(Event.start_date.between(*academic_year_dates(year)))
+    query = (
+        select(User, func.count(Event.id))
+        .outerjoin(EventMember, EventMember.user_id == User.id)
+        .outerjoin(Event, and_(*counted))
+        .where(User.active)
+        .group_by(User.id)
+        .order_by(User.department_id, User.name)
+    )
+    return [(user, count) for user, count in db.execute(query)]

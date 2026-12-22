@@ -19,7 +19,7 @@ The assistant answers questions about events and their files, makes reports, and
 - **Groq:** get a free key at <https://console.groq.com/keys>, put it after `GROQ_API_KEY=` in `.env`, and restart the app. The parts of files that a question needs are sent to Groq, but attendance sheets never are. The free plan allows about 100 requests a day, and one question takes two or three.
 - **Ollama:** install [Ollama](https://ollama.com/download) and a model that supports tools, such as `ollama pull qwen3:8b`. Nothing leaves the laptop. A model needs about as much free memory as its download size, so choose a smaller one if answers fail or take too long.
 
-Files are searched by their words and by their meaning. The model for searching by meaning, about 70 MB, is downloaded to `data/models` the first time the app starts with an internet connection. Until then, files are searched by words only.
+Files are searched by their words and by their meaning. The model for searching by meaning, about 70 MB, is downloaded to `data/models` the first time the app starts with an internet connection. Until then, files are searched by words only. The same is true on Python 3.15 and later, which the library for this does not support yet.
 
 To check how well a model answers, let it answer 20 questions about a copy of the sample data:
 

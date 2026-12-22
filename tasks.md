@@ -16,7 +16,7 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 1. Set up the project
 
-- [ ] Done
+- [x] Done
 - **Branch:** `feature/01-setup`
 - **Needs:** nothing
 - **Includes:**

@@ -1,0 +1,84 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Back end
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  frontend:
+    name: Front end
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  windows:
+    name: Start script on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Start the app and open a page
+        shell: powershell
+        run: |
+          $app = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'start.ps1', '-NoBrowser' -NoNewWindow -PassThru
+          $deadline = (Get-Date).AddMinutes(10)
+          do {
+            Start-Sleep -Seconds 2
+            if ($app.HasExited) { throw 'The start script stopped early.' }
+            if ((Get-Date) -gt $deadline) { throw 'The app did not start in time.' }
+            try { $health = Invoke-RestMethod http://127.0.0.1:8000/api/health -TimeoutSec 2 } catch { $health = $null }
+          } until ($health.status -eq 'ok')
+          $page = Invoke-WebRequest http://127.0.0.1:8000/ -UseBasicParsing
+          if ($page.Content -notmatch '_app/immutable') { throw 'The web app was not served.' }
+          $script = [regex]::Match($page.Content, '/_app/immutable/[^"'']+\.js').Value
+          $type = (Invoke-WebRequest "http://127.0.0.1:8000$script" -UseBasicParsing).Headers['Content-Type']
+          if ($type -notmatch 'javascript') { throw "Scripts are sent as $type." }
+          powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -NoBrowser
+          if ($LASTEXITCODE -ne 0) { throw 'A second start should find the running app.' }
+          taskkill.exe /PID $app.Id /T /F
+          exit 0

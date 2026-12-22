@@ -4,6 +4,14 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			// Runs before anything draws, so the page never flashes the wrong colours.
+			try {
+				document.querySelector('meta[name="color-scheme"]').content =
+					localStorage.getItem('color-scheme') ?? 'light dark';
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

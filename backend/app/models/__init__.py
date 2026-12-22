@@ -10,6 +10,7 @@ from app.models.events import (
     event_clubs,
     event_departments,
 )
+from app.models.files import Document, DocumentPage, ResourcePerson, missing_documents
 from app.models.people import Department, LoginSession, User
 
 __all__ = [
@@ -18,12 +19,16 @@ __all__ = [
     "Category",
     "Club",
     "Department",
+    "Document",
+    "DocumentPage",
     "Event",
     "EventMember",
     "LoginSession",
+    "ResourcePerson",
     "User",
     "event_clubs",
     "event_departments",
+    "missing_documents",
     "utc_now",
     "utc_text",
 ]

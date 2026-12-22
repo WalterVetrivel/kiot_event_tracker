@@ -5,6 +5,7 @@ from sqlalchemy import JSON, Column, ForeignKey, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utc_now
+from app.models.files import Document, ResourcePerson
 from app.models.people import Department, User
 
 
@@ -76,6 +77,22 @@ class Event(Base):
     )
     clubs: Mapped[list[Club]] = relationship(secondary=event_clubs, order_by=Club.id)
     members: Mapped[list[EventMember]] = relationship(cascade="all, delete-orphan")
+    documents: Mapped[list[Document]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by=Document.id
+    )
+    resource_persons: Mapped[list[ResourcePerson]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by=ResourcePerson.id
+    )
+    activity: Mapped[list["Activity"]] = relationship(viewonly=True, order_by="Activity.id.desc()")
+
+    @property
+    def in_charge(self) -> User | None:
+        return next((m.user for m in self.members if m.role == "in_charge"), None)
+
+    @property
+    def helpers(self) -> list[User]:
+        """Team members other than the in-charge."""
+        return sorted((m.user for m in self.members if m.role == "member"), key=lambda u: u.name)
 
     # Each save checks the version it started from and adds one. If someone else saved
     # first, SQLAlchemy raises StaleDataError instead of overwriting their change.

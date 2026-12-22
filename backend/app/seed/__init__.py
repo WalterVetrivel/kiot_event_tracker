@@ -1,5 +1,8 @@
 """Fills the database with the demo's sample data."""
 
+import hashlib
+import io
+import shutil
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -9,9 +12,22 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from app.db import DATABASE_NAME
-from app.models import Activity, Category, Club, Department, Event, EventMember, User
+from app.models import (
+    Activity,
+    Category,
+    Club,
+    Department,
+    Document,
+    Event,
+    EventMember,
+    ResourcePerson,
+    User,
+)
+from app.seed.documents import sample_documents
 from app.seed.events import EVENTS, SampleEvent
+from app.seed.files import FILES
 from app.seed.people import CATEGORIES, CLUBS, DEPARTMENTS
+from app.services.files import files_folder, recognise
 
 # The day the sample data was written for. No sample action is dated after it.
 DEMO_DAY = date(2026, 12, 21)
@@ -94,7 +110,70 @@ def add_event(
     elif sample.state == "approved" and creator is not hod:
         log("approved", hod, decided_at)
     if team:
-        log("team_changed", hod, decided_at, {"in_charge": team[0].name})
+        log(
+            "team_changed",
+            hod,
+            decided_at,
+            {"in_charge": team[0].name, "members": [person.name for person in team[1:]]},
+        )
+    add_files(session, event, team)
+
+
+def add_files(session: Session, event: Event, team: list[User]) -> None:
+    """Saves the event's sample files. The app reads their text once it is running."""
+    documents = sample_documents(event.title)
+    if not documents:
+        return
+    details = FILES[event.title]
+    folder = files_folder(session)
+    folder.mkdir(parents=True, exist_ok=True)
+    profile = None
+    for number, sample in enumerate(documents, start=1):
+        kind = recognise(io.BytesIO(sample.content))
+        before = sample.type == "circular"
+        day = event.start_date - timedelta(days=12) if before else event.end_date
+        day = min(day if before else day + timedelta(days=4), DEMO_DAY)
+        person = team[number % len(team)]
+        stored = folder / f"sample-{event.id:02}-{number}.{kind.ending}"
+        stored.write_bytes(sample.content)
+        document = Document(
+            event_id=event.id,
+            type=sample.type,
+            original_name=sample.name,
+            stored_name=stored.name,
+            mime_type=kind.mime_type,
+            size_bytes=len(sample.content),
+            sha256=hashlib.sha256(sample.content).hexdigest(),
+            participant_count=details.participants if sample.type == "attendance" else None,
+            uploaded_by=person.id,
+            uploaded_at=at_nine(day),
+        )
+        session.add(document)
+        session.flush()
+        if sample.type == "profile":
+            profile = document
+        session.add(
+            Activity(
+                event_id=event.id,
+                user_id=person.id,
+                action="file_added",
+                after={"type": sample.type, "name": sample.name},
+                created_at=at_nine(day),
+            )
+        )
+    for speaker in details.speakers:
+        session.add(
+            ResourcePerson(
+                event_id=event.id,
+                name=speaker.name,
+                designation=speaker.designation,
+                organisation=speaker.organisation,
+                type=speaker.type,
+                document_id=profile.id if profile else None,
+                confirmed_by=None if details.unconfirmed else team[0].id,
+            )
+        )
+        session.flush()
 
 
 def split(names: str) -> list[str]:
@@ -113,6 +192,7 @@ def at_nine(day: date) -> str:
 
 
 def back_up_database(data_dir: Path) -> Path | None:
+    """Copies the database, and the uploaded files into a folder beside the copy."""
     source = data_dir / DATABASE_NAME
     if not source.is_file():
         return None
@@ -121,6 +201,9 @@ def back_up_database(data_dir: Path) -> Path | None:
     target = folder / f"before-reset-{datetime.now():%Y%m%d-%H%M%S-%f}.db"
     with closing(sqlite3.connect(source)) as old, closing(sqlite3.connect(target)) as new:
         old.backup(new)
+    files = data_dir / "files"
+    if files.is_dir():
+        shutil.copytree(files, target.with_name(f"{target.stem}-files"))
     return target
 
 

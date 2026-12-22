@@ -11,8 +11,18 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db import DATABASE_NAME, update_tables
-from app.models import Activity, Base, Club, Department, Event, User
+from app.models import (
+    Activity,
+    Base,
+    Club,
+    Department,
+    Document,
+    Event,
+    ResourcePerson,
+    User,
+)
 from app.seed import add_sample_data, back_up_database, is_empty, reset
+from app.seed.files import FILES
 
 DEMO_DAY = date(2026, 12, 22)
 
@@ -90,13 +100,13 @@ def test_file_text_search_follows_the_passages(seeded: Engine) -> None:
             text(
                 "INSERT INTO documents (id, event_id, type, original_name, stored_name, mime_type,"
                 " size_bytes, sha256, uploaded_by)"
-                " VALUES (1, 1, 'report', 'a', 'a', 'a', 1, 'b', 1)"
+                " VALUES (999, 1, 'report', 'a', 'a', 'a', 1, 'b', 1)"
             )
         )
         connection.execute(
             text(
                 "INSERT INTO document_chunks (document_id, page, position, text, embedding)"
-                " VALUES (1, 1, 0, 'Students built robots', x'00')"
+                " VALUES (999, 1, 0, 'Students built robots', x'00')"
             )
         )
         assert connection.scalar(found) == 1
@@ -113,9 +123,47 @@ def test_missing_files_follow_the_category(seeded: Engine) -> None:
             )
         )
         missing = {title: set(types.split(",")) for title, types in rows}
-    assert missing["Web Development Bootcamp"] == {"circular", "profile", "attendance", "report"}
-    assert missing["Project Expo 2026"] == {"circular", "attendance", "report"}
-    assert "Weekend Coding Marathon" not in missing
+    sample = {title: set(files.missing.split(", ")) for title, files in FILES.items()}
+    assert missing == {title: types for title, types in sample.items() if types != {""}}
+    assert {kind for types in missing.values() for kind in types} == (
+        {"circular", "profile", "attendance", "report"}
+    )
+
+
+def test_every_file_is_needed_after_an_event_unless_the_category_says_no(seeded: Engine) -> None:
+    query = text(
+        "SELECT group_concat(m.type) FROM missing_documents m JOIN events e ON e.id = m.event_id"
+        " WHERE e.title = :title"
+    )
+    with seeded.begin() as connection:
+        connection.execute(text("DELETE FROM documents"))
+
+        def missing(title: str) -> set[str]:
+            return set(connection.scalar(query, {"title": title}).split(","))
+
+        assert missing("Web Development Bootcamp") == (
+            {"circular", "profile", "attendance", "report"}
+        )
+        assert missing("Project Expo 2026") == {"circular", "attendance", "report"}
+
+
+def test_sample_files_and_speakers(seeded: Engine, tmp_path: Path) -> None:
+    with Session(seeded) as session:
+        documents = session.scalars(select(Document)).all()
+        assert all((tmp_path / "data" / "files" / d.stored_name).is_file() for d in documents)
+        assert {d.type for d in documents} == (
+            {"circular", "profile", "attendance", "report", "other"}
+        )
+        assert sum(FILES[title].scanned != "" for title in FILES) == 6
+
+        rows = session.execute(
+            select(ResourcePerson.type, Event.start_date)
+            .join(Event, Event.id == ResourcePerson.event_id)
+            .where(ResourcePerson.confirmed_by.is_not(None))
+        )
+        semesters = {(kind, "odd" if day.month >= 7 else "even") for kind, day in rows}
+        kinds = ("industry", "academic", "government", "other")
+        assert semesters == {(kind, half) for kind in kinds for half in ("odd", "even")}
 
 
 def test_sample_lists(seeded: Engine) -> None:
@@ -184,6 +232,9 @@ def test_backup_holds_the_old_data(seeded: Engine, tmp_path: Path) -> None:
     reset(seeded)
     with closing(sqlite3.connect(backup)) as copy:
         assert copy.execute("SELECT count(*) FROM events").fetchone() == (45,)
+        (names,) = zip(*copy.execute("SELECT stored_name FROM documents"), strict=True)
+    copied = {path.name for path in (backup.parent / f"{backup.stem}-files").iterdir()}
+    assert copied == set(names)
     assert back_up_database(tmp_path) is None
     assert not (tmp_path / DATABASE_NAME).exists()
 

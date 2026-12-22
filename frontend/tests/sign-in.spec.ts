@@ -10,7 +10,7 @@ test('choosing a person, then switching to another', async ({ page }) => {
 	await expect(cse.getByRole('button').first()).toHaveText(/Mr\. T\. Karthikeyan\s*HOD/);
 	await cse.getByRole('button', { name: 'Karthik Subramani' }).click();
 	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('heading', { name: 'Welcome, Karthik Subramani' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible();
 	await expect(page.getByRole('banner')).toContainText('Faculty, CSE');
 
 	await page.reload();
@@ -55,7 +55,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 		await page.getByRole('button', { name: /Karthikeyan/ }).click();
-		await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'CSE events' })).toBeVisible();
 		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 		const extra = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth

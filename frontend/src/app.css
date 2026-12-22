@@ -91,3 +91,87 @@ textarea {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+
+/* Forms */
+
+.form {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+	gap: 1.25rem;
+}
+
+.input {
+	inline-size: 100%;
+	min-block-size: 44px;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--control-line);
+	border-radius: 8px;
+	background: var(--panel);
+	color: var(--text);
+
+	&::placeholder {
+		color: var(--text-quiet);
+		opacity: 1;
+	}
+
+	&[aria-invalid='true'] {
+		border-color: var(--alert);
+		border-width: 2px;
+	}
+}
+
+textarea.input {
+	field-sizing: content;
+	min-block-size: 6rem;
+	max-block-size: 60dvh;
+	resize: vertical;
+}
+
+.hint {
+	color: var(--text-quiet);
+	font-size: 0.9375rem;
+}
+
+.problem {
+	color: var(--alert);
+	font-weight: 700;
+}
+
+.form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	padding-block-start: 0.25rem;
+
+	@media (width < 640px) {
+		& > * {
+			flex: 1 1 auto;
+		}
+	}
+}
+
+/* The search and filter bar sticks to the top. Focused items stay clear of it. */
+html:has(.toolbar) {
+	scroll-padding-block-start: 14rem;
+}
+
+.toolbar {
+	container: toolbar / scroll-state;
+
+	& > * {
+		transition: box-shadow 150ms ease-out;
+	}
+}
+
+/* svelte-check cannot read this query yet, so it lives here instead of in the component. */
+@container toolbar scroll-state(stuck: top) {
+	.toolbar > * {
+		box-shadow: var(--shadow);
+	}
+}

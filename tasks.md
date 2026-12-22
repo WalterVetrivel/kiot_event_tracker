@@ -29,7 +29,7 @@ A task starts once the tasks it needs are merged. API keys, uploaded files and t
 
 ### 2. Add the database and demo data
 
-- [ ] Done
+- [x] Done
 - **Branch:** `feature/02-demo-data`
 - **Needs:** task 1
 - **Includes:**

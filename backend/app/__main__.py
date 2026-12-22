@@ -1,6 +1,9 @@
-"""Starts the app with `python -m app`. It listens only on this laptop."""
+"""Starts the app with `python -m app`."""
+
+import sys
 
 import uvicorn
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -19,6 +22,16 @@ def prepare_database() -> None:
     engine.dispose()
 
 
-if __name__ == "__main__":
+def main() -> None:
+    try:
+        settings = get_settings()
+    except ValidationError as error:
+        problems = "\n".join(f"- {e['msg'].removeprefix('Value error, ')}" for e in error.errors())
+        sys.exit(f"A setting in .env needs attention:\n{problems}")
     prepare_database()
-    uvicorn.run("app.main:app", host="127.0.0.1", port=get_settings().port)
+    host = "127.0.0.1" if settings.host == "localhost" else settings.host
+    uvicorn.run("app.main:create_app", factory=True, host=host, port=settings.port)
+
+
+if __name__ == "__main__":
+    main()

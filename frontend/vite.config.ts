@@ -14,6 +14,7 @@ export default defineConfig({
 		})
 	],
 	server: {
-		proxy: { '/api': 'http://127.0.0.1:8000' }
+		// Keeps the browser's own Host header, which the back end compares with Origin.
+		proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } }
 	}
 });

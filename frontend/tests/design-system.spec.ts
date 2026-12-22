@@ -18,7 +18,9 @@ test.beforeEach(({ page }) => {
 	problems = [];
 	page.on('pageerror', (error) => problems.push(error.message));
 	page.on('console', (message) => {
-		if (message.type() === 'error') problems.push(message.text());
+		// Asking who is signed in answers 401 when nobody is, which the browser logs.
+		const expected = message.location().url.endsWith('/api/auth/me');
+		if (message.type() === 'error' && !expected) problems.push(message.text());
 	});
 });
 
@@ -44,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('the theme follows the laptop until the person chooses', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
+	await page.goto('/style-guide');
 	await page.getByRole('button', { name: 'Switch to dark mode' }).click();
 	expect(await background(page)).toBe(DARK);
 
@@ -185,7 +187,7 @@ test('messages wait for a modal and can be closed', async ({ page }) => {
 });
 
 test('nothing runs off the side of the screen', async ({ page }) => {
-	for (const path of ['/', '/style-guide']) {
+	for (const path of ['/sign-in', '/style-guide']) {
 		await page.goto(path);
 		const extra = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth

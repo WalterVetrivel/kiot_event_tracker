@@ -120,7 +120,9 @@ def read_text(db: Database, person: SignedIn, document_id: int) -> DocumentText:
 
 
 @router.patch("/documents/{document_id}/text")
-def correct_text(db: Database, person: SignedIn, document_id: int, body: Correction) -> PageOut:
+def correct_text(
+    db: Database, person: SignedIn, request: Request, document_id: int, body: Correction
+) -> PageOut:
     document, event = files.change_document(db, person, document_id)
     if document.index_status in ("queued", "reading"):
         raise ApiError(409, "wrong_state", "This file is still being read. Try again shortly.")
@@ -135,6 +137,7 @@ def correct_text(db: Database, person: SignedIn, document_id: int, body: Correct
         after={"name": document.original_name, "page": body.page},
     )
     db.commit()
+    request.app.state.worker.wake.set()
     return describe_page(page)
 
 

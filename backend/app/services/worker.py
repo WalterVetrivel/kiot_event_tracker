@@ -3,10 +3,12 @@
 import logging
 import threading
 import time
+from pathlib import Path
 
 from sqlalchemy import Engine
 
-from app.services import cleanup, reading
+from app.services import cleanup, reading, search
+from app.services.meaning import meaning
 
 LOG = logging.getLogger("uvicorn.error")
 ONE_DAY = 24 * 60 * 60
@@ -36,14 +38,22 @@ class Worker:
     def run(self) -> None:
         next_cleanup = 0.0
         self.attempt(reading.requeue_unfinished)
+        self.attempt(search.index_older_files)
         while not self.stopping:
             if time.monotonic() >= next_cleanup:
                 self.attempt(cleanup.clean_up)
                 next_cleanup = time.monotonic() + ONE_DAY
             self.wake.clear()
-            if not self.attempt(reading.read_next):
+            if not self.attempt(reading.read_next) and not self.attempt(self.add_meanings):
                 # The demo reset adds files from another process, so also look now and then.
                 self.wake.wait(timeout=5)
+
+    def add_meanings(self, engine: Engine) -> bool:
+        """Comes after reading, because files can already be found by their words."""
+        if not meaning.ready:
+            meaning.load_soon(Path(engine.url.database).parent / "models")
+            return False
+        return search.add_meanings(engine)
 
     def attempt(self, work) -> object:
         try:

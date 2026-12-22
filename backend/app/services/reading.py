@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Document, DocumentPage
+from app.services import search
 from app.services.files import files_folder
 
 # Starting points, to be adjusted with the college's own scans.
@@ -297,6 +298,7 @@ def read_next(engine: Engine) -> bool:
             )
             for page in pages
         )
+        search.replace_passages(db, document_id, [(page.number, page.text) for page in pages])
         unclear = any(is_unclear(p.source, p.confidence) for p in pages)
         status = "failed" if problem else "check_text" if unclear else "ready"
         db.execute(
@@ -321,4 +323,5 @@ def correct_page(db: Session, document: Document, number: int, text: str) -> Doc
         is_unclear(p.source, p.ocr_confidence) for p in document.pages
     ):
         document.index_status = "ready"
+    search.replace_passages(db, document.id, [(p.page, p.text) for p in document.pages])
     return page

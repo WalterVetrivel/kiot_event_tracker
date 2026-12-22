@@ -1,4 +1,4 @@
-import type { ActivityEntry, DocumentInfo, EventDetails, EventInfo, FileType } from './api.ts';
+import type { ActivityEntry, CalendarEvent, DocumentInfo, EventDetails, EventInfo, FileType } from './api.ts';
 import { dateRange, today } from './dates.ts';
 
 export const FILE_TYPES: Record<FileType, string> = {
@@ -27,11 +27,18 @@ export const list = (words: string[]) =>
 export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Where the event has got to. */
-export function eventState(event: EventInfo): string {
+export function eventState(event: EventInfo) {
 	if (event.state === 'pending') return 'Waiting for approval';
 	if (event.state === 'returned') return 'Sent back';
 	if (event.when === 'past') return 'Completed';
 	return event.start_date <= today().toString() ? 'On now' : 'Upcoming';
+}
+
+/** The colour of an event, the same as in the calendar. */
+export function eventKind(event: EventInfo): CalendarEvent['kind'] {
+	if (event.state !== 'approved') return 'waiting';
+	if (event.when === 'upcoming') return 'upcoming';
+	return missingFiles(event).length ? 'missing' : 'complete';
 }
 
 export function readingState(document: DocumentInfo): string {

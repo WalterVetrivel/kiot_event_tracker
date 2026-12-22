@@ -10,18 +10,20 @@
 	import { Submission, focusFirstProblem } from '#lib/submission.svelte.ts';
 	import Button from '../Button.svelte';
 	import Field from '../Field.svelte';
-	import MultiPick from './MultiPick.svelte';
+	import MultiSelect from '../MultiSelect.svelte';
 
 	interface Props {
 		/** Left out when adding a new event. */
 		event?: EventDetails;
+		/** The start date of a new event, when it is already known. */
+		day?: string;
 		me: Me;
 		lists: Lists;
 		onsaved: (message: string, event: EventDetails) => void;
 		oncancel: () => void;
 	}
 
-	let { event, me, lists, onsaved, oncancel }: Props = $props();
+	let { event, day = '', me, lists, onsaved, oncancel }: Props = $props();
 
 	interface Values {
 		title: string;
@@ -56,7 +58,7 @@
 			? read(base)
 			: {
 					title: '',
-					start_date: '',
+					start_date: day,
 					end_date: '',
 					department_ids: [me.department.id],
 					club_ids: [],
@@ -119,7 +121,7 @@
 			}
 		});
 		if (!worked) return focusFirstProblem(form);
-		if (!base) onsaved(me.is_hod ? 'Event added.' : 'Event sent to your HOD.', saved!);
+		if (!base) onsaved(me.is_hod ? 'Event added and approved.' : 'Event sent to your HOD.', saved!);
 		else onsaved(resending ? 'Event sent to your HOD again.' : 'Changes saved.', saved!);
 	}
 
@@ -201,20 +203,19 @@
 			{/snippet}
 		</Field>
 	</div>
-	<MultiPick
+	<MultiSelect
 		label="Departments"
-		one="department"
-		path="/departments"
-		choices={lists.departments}
+		options={lists.departments.map((d) => ({ id: d.id, name: d.name, hint: d.full_name }))}
 		locked={hostId}
+		lockedText="host"
 		error={errors.department_ids}
 		bind:chosen={values.department_ids}
 	/>
-	<MultiPick
+	<MultiSelect
 		label="Clubs"
-		one="club"
-		path="/clubs"
-		choices={lists.clubs}
+		optional
+		placeholder="Choose clubs"
+		options={lists.clubs}
 		error={errors.club_ids}
 		bind:chosen={values.club_ids}
 	/>
@@ -246,7 +247,9 @@
 	{:else}
 		<p class="hint">
 			You can add the category and venue later, by editing the event.
-			{#if !me.is_hod}Your HOD will approve it and choose the in-charge.{/if}
+			{me.is_hod
+				? 'It is approved at once, and you choose its team next.'
+				: 'Your HOD will approve it and choose the in-charge.'}
 		</p>
 	{/if}
 

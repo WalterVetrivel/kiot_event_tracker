@@ -295,6 +295,31 @@ def test_the_calendar_finds_events_that_touch_the_dates(people) -> None:
     assert hod.get("/calendar", **{"from": "2020-01-01", "to": "2026-01-01"}).status_code == 422
 
 
+def test_the_events_of_one_day(people) -> None:
+    hod = people(CSE_HOD)
+
+    def titles(day: str) -> list[str]:
+        found = hod.get(f"/calendar/{day}", scope="department").json()
+        return [event["title"] for event in found]
+
+    assert titles("2026-11-06") == ["Research Paper Writing FDP"]
+    assert titles("2026-11-07") == []
+    assert hod.get("/calendar/2026-02-30").status_code == 422
+
+
+def test_the_events_of_one_person_by_role(people) -> None:
+    def ids(**role: str) -> set[int]:
+        found = people(CSE_HOD).get("/events", faculty=DIVYA, page_size=100, **role).json()
+        for event in found["items"]:
+            leads = (event["team"]["in_charge"] or {}).get("id") == DIVYA
+            assert not role or leads == (role["role"] == "in_charge")
+        return {event["id"] for event in found["items"]}
+
+    leading, helping = ids(role="in_charge"), ids(role="member")
+    assert leading and helping
+    assert leading | helping == ids()
+
+
 def test_everything_needs_a_signed_in_person(client) -> None:
     for path in ("/events", "/events/1", "/events/queue", "/clubs", "/faculty", "/documents/1"):
         assert client.get(f"/api{path}").status_code == 401, path

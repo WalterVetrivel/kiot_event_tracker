@@ -1,5 +1,7 @@
 <script lang="ts">
 	import '@fontsource-variable/nunito';
+	import '@fontsource/poppins/latin-600.css';
+	import '@fontsource/poppins/latin-700.css';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.png';
 	import Header from '#lib/components/Header.svelte';

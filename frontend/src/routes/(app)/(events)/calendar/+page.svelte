@@ -2,9 +2,12 @@
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { adding } from '#lib/adding.svelte.ts';
 	import Button from '#lib/components/Button.svelte';
+	import EventRow from '#lib/components/events/EventRow.svelte';
 	import { WEEKDAYS, monthWeeks, touchesMonth } from '#lib/calendar.ts';
 	import { academicYearName, dateRange, today } from '#lib/dates.ts';
 	import { withQuery } from '#lib/links.ts';
@@ -40,7 +43,19 @@
 		})
 	);
 
-	const show = (key: string) => goto(withQuery(page.url, { month: key }), { reset: false });
+	const show = (key: string) => goto(withQuery(page.url, { month: key, day: null }), { reset: false });
+	const longDay = (day: string) =>
+		Temporal.PlainDate.from(day).toLocaleString('en-GB', { dateStyle: 'full' });
+	const eventsOn = (day: string) =>
+		data.events.filter((event) => event.start_date <= day && event.end_date >= day).length;
+
+	let chosen = $state<HTMLElement>();
+	async function choose(day: string) {
+		await goto(withQuery(page.url, { month: day.slice(0, 7), day }), { replace: true, reset: false });
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		chosen?.scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' });
+	}
+
 	const step = (months: number) => show(month.add({ months }).toString());
 	const count = (number: number) => `${number} ${number === 1 ? 'event' : 'events'}`;
 </script>
@@ -72,7 +87,7 @@
 <nav class="year" aria-label="Months in {academicYearName(data.year)}">
 	{#each strip as item (item.key)}
 		<a
-			href={withQuery(page.url, { month: item.key })}
+			href={withQuery(page.url, { month: item.key, day: null })}
 			aria-current={item.key === data.month ? 'date' : undefined}
 			data-sveltekit-reset="false"
 		>
@@ -100,12 +115,16 @@
 	{#each weeks as week (week.days[0].date)}
 		<div class="week" style:--lanes={week.lanes}>
 			{#each week.days as day, i (day.date)}
-				<div
+				<button
+					type="button"
 					class={['day', { outside: !day.inMonth, today: day.date === now }]}
 					style:grid-column={i + 1}
+					aria-pressed={day.date === data.day}
+					aria-label="{longDay(day.date)}, {count(eventsOn(day.date))}"
+					onclick={() => choose(day.date)}
 				>
 					<time datetime={day.date}>{day.number}</time>
-				</div>
+				</button>
 			{/each}
 			{#each week.bars as bar (bar.event.id)}
 				<a
@@ -135,24 +154,44 @@
 	{/each}
 </ul>
 
-<section class="agenda" aria-labelledby="agenda-heading">
-	<h2 id="agenda-heading">Events in {name}</h2>
-	{#if inMonth.length}
-		<ul>
-			{#each inMonth as event (event.id)}
-				<li>
-					<a href={withQuery(page.url, { event: event.id })} data-sveltekit-reset="false">
-						{event.title}
-					</a>
-					<p>{dateRange(event.start_date, event.end_date)}</p>
-					<p class="hint"><i data-kind={event.kind}></i> {KINDS[event.kind]}</p>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p>There are no events this month.</p>
-	{/if}
-</section>
+{#if data.day}
+	<section class="chosen" aria-labelledby="day-heading" bind:this={chosen}>
+		<div class="bar">
+			<h2 id="day-heading" aria-live="polite">{longDay(data.day)}</h2>
+			<Button icon={Plus} motion="turn" onclick={() => adding.show(data.day!)}>
+				Add event on this day
+			</Button>
+		</div>
+		{#if data.dayEvents.length}
+			<ul>
+				{#each data.dayEvents as event (event.id)}<EventRow {event} />{/each}
+			</ul>
+		{:else}
+			<p>There are no events on this day.</p>
+		{/if}
+	</section>
+{:else}
+	<p class="hint choose">Choose a day to see its events, or to add one.</p>
+
+	<section class="agenda" aria-labelledby="agenda-heading">
+		<h2 id="agenda-heading">Events in {name}</h2>
+		{#if inMonth.length}
+			<ul>
+				{#each inMonth as event (event.id)}
+					<li>
+						<a href={withQuery(page.url, { event: event.id })} data-sveltekit-reset="false">
+							{event.title}
+						</a>
+						<p>{dateRange(event.start_date, event.end_date)}</p>
+						<p class="hint"><i data-kind={event.kind}></i> {KINDS[event.kind]}</p>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p>There are no events this month.</p>
+		{/if}
+	</section>
+{/if}
 
 <style>
 	.top,
@@ -183,28 +222,6 @@
 				color: var(--page);
 			}
 		}
-	}
-
-	/* Colours and shapes for each kind of event */
-	[data-kind='upcoming'] {
-		--fill: #fcb040;
-		--on-fill: #151b33;
-	}
-
-	[data-kind='complete'] {
-		--fill: light-dark(#20409a, #3f63c8);
-		--on-fill: #ffffff;
-	}
-
-	[data-kind='missing'] {
-		--fill: #f15d35;
-		--on-fill: #151b33;
-	}
-
-	[data-kind='waiting'] {
-		--fill: var(--page);
-		--on-fill: var(--text);
-		--edge: 2px dashed var(--control-line);
 	}
 
 	i {
@@ -261,6 +278,7 @@
 	}
 
 	@media (hover: hover) {
+		.day:hover,
 		.year a:not([aria-current]):hover,
 		.scope a:not([aria-current]):hover {
 			background: var(--link-tint);
@@ -308,8 +326,22 @@
 
 	.day {
 		grid-row: 1 / -1;
+		display: flex;
+		align-items: start;
 		padding: 0.35rem;
+		border: 0;
 		border-inline-start: 1px solid var(--line);
+		background: none;
+		color: inherit;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline-offset: -3px;
+		}
+
+		&[aria-pressed='true'] {
+			box-shadow: inset 0 0 0 2px var(--link);
+		}
 
 		&:first-child {
 			border-inline-start: 0;
@@ -326,7 +358,7 @@
 		&.today time {
 			background: var(--link);
 			color: var(--page);
-			font-weight: 800;
+			font-weight: 700;
 		}
 	}
 
@@ -392,6 +424,15 @@
 		gap: 0.35rem 1.25rem;
 		margin-block-start: 0.75rem;
 		font-size: 0.9375rem;
+	}
+
+	.chosen {
+		margin-block-start: 1.75rem;
+		scroll-margin-block-end: 1rem;
+	}
+
+	.choose {
+		margin-block-start: 1rem;
 	}
 
 	.agenda {

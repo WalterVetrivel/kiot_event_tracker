@@ -1,16 +1,26 @@
 <script lang="ts">
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import IdCard from '@lucide/svelte/icons/id-card';
+	import Layers from '@lucide/svelte/icons/layers';
+	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Send from '@lucide/svelte/icons/send';
+	import Tag from '@lucide/svelte/icons/tag';
 	import UserCheck from '@lucide/svelte/icons/user-check';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import UserX from '@lucide/svelte/icons/user-x';
 	import Users from '@lucide/svelte/icons/users';
+	import UsersRound from '@lucide/svelte/icons/users-round';
 	import type { DocumentInfo, EventDetails, FileType, Me } from '#lib/api.ts';
 	import { dateRange, moment } from '#lib/dates.ts';
 	import Bin from '#lib/icons/Bin.svelte';
-	import { PERSON_TYPES, activity, eventState, whoApproves } from '#lib/wording.ts';
+	import { PERSON_TYPES, activity, whoApproves } from '#lib/wording.ts';
 	import Button from '../Button.svelte';
+	import PersonLink from '../PersonLink.svelte';
 	import FileList from './FileList.svelte';
+	import Status from './Status.svelte';
 
 	export type Step = 'edit' | 'team' | 'review' | 'delete' | 'people';
 
@@ -36,8 +46,8 @@
 </script>
 
 <p class="when">
-	<strong>{dateRange(event.start_date, event.end_date)}</strong>
-	<span>{can('restore') ? 'Deleted' : eventState(event)}</span>
+	<strong><CalendarDays /> {dateRange(event.start_date, event.end_date)}</strong>
+	<Status {event} deleted={can('restore')} />
 </p>
 
 {#if event.state === 'pending'}
@@ -103,10 +113,13 @@
 		{#if event.state === 'approved'}
 			<section aria-labelledby="team-heading">
 				<h2 id="team-heading">Team</h2>
-				{#if !event.team.in_charge}<p class="problem">No in-charge yet</p>{/if}
+				{#if !event.team.in_charge}<p class="problem fact"><UserX /> No in-charge yet</p>{/if}
 				<ul>
 					{#each team as person (person.id)}
-						<li>{person.name} <span class="hint">{person.role}</span></li>
+						<li class="fact">
+							{#if person.role === 'In-charge'}<UserCheck />{:else}<UserRound />{/if}
+							<span><PersonLink {person} /> <span class="hint">{person.role}</span></span>
+						</li>
 					{/each}
 				</ul>
 			</section>
@@ -139,15 +152,15 @@
 		<section aria-labelledby="details-heading">
 			<h2 id="details-heading">Details</h2>
 			<dl>
-				<dt>Host</dt>
+				<dt><Building2 /> Host</dt>
 				<dd>{event.host_department.name}</dd>
-				<dt>Departments</dt>
+				<dt><Layers /> Departments</dt>
 				<dd>{names(event.departments)}</dd>
-				<dt>Clubs</dt>
+				<dt><UsersRound /> Clubs</dt>
 				<dd>{names(event.clubs) || 'None'}</dd>
-				<dt>Category</dt>
+				<dt><Tag /> Category</dt>
 				<dd>{event.category?.name ?? 'Not set'}</dd>
-				<dt>Venue</dt>
+				<dt><MapPin /> Venue</dt>
 				<dd>{event.venue ?? 'Not set'}</dd>
 			</dl>
 		</section>
@@ -173,7 +186,31 @@
 	.when {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
+		align-items: center;
+		gap: 0.4rem 0.75rem;
+
+		strong {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+		}
+	}
+
+	:is(.when strong, .fact, dt) :global(svg) {
+		flex: none;
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		color: var(--link);
+	}
+
+	.fact {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+
+		&.problem :global(svg) {
+			color: inherit;
+		}
 	}
 
 	.note {
@@ -233,6 +270,10 @@
 	}
 
 	dt {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		block-size: 1.5em;
 		color: var(--text-quiet);
 	}
 

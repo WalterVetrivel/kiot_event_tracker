@@ -9,6 +9,7 @@ from app.api.shapes import (
     CalendarEvent,
     EventDetails,
     EventList,
+    EventOut,
     Queue,
     describe,
     describe_all,
@@ -87,6 +88,7 @@ class EventFilters(BaseModel):
     club: int | None = None
     category: int | None = None
     faculty: int | None = None
+    role: Literal["in_charge", "member"] | None = None  # Used together with faculty
     missing: Literal["any", "circular", "profile", "attendance", "report"] | None = None
     deleted: bool = False
     sort: Literal["nearest", "title", "missing"] = "nearest"
@@ -176,6 +178,12 @@ def calendar(
     found = rules.events_between(db, person, first, last, scope)
     missing = rules.missing_types(db, found)
     return [describe_for_calendar(event, missing[event.id]) for event in found]
+
+
+@router.get("/calendar/{day}")
+def calendar_day(db: Database, person: SignedIn, day: date, scope: Scope = "all") -> list[EventOut]:
+    """The events on one day, with the details that lists show."""
+    return describe_all(db, person, rules.events_between(db, person, day, day, scope))
 
 
 def conflict(db: Database, person: User, event_id: int) -> ApiError:

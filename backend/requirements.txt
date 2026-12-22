@@ -73,8 +73,6 @@ pygments==2.21.0
     # via pytest
 pypdf==7.4.2
     # via kiot-event-tracker (pyproject.toml)
-pypdfium2==5.16.0
-    # via kiot-event-tracker (pyproject.toml)
 pytesseract==0.3.13
     # via kiot-event-tracker (pyproject.toml)
 pytest==9.2.0

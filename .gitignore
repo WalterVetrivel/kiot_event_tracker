@@ -1,0 +1,25 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Demo data, uploaded files and backups
+/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Front end
+node_modules/
+/frontend/build/
+/frontend/.svelte-kit/
+/frontend/test-results/
+/frontend/playwright-report/
+
+# Editors and Windows
+.vscode/
+.idea/
+Thumbs.db

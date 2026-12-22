@@ -1,7 +1,6 @@
 <script lang="ts">
 	import FilterX from '@lucide/svelte/icons/filter-x';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Me } from '#lib/api.ts';
@@ -23,6 +22,8 @@
 	const id = $props.id();
 	let opened = $state(false);
 	const active = $derived(countActive(page.url));
+	/** Filters in use that the closed bar does not show. */
+	const hidden = $derived(active - (page.url.searchParams.get('year') ? 1 : 0));
 	const thisYear = String(academicYear(today()));
 
 	// A second change can come before the first has loaded, so it builds on the address asked for.
@@ -37,22 +38,6 @@
 		}
 	}
 
-	// Typing waits for a short pause, so each letter is not a search of its own.
-	let words = $state(untrack(() => filters.q));
-	let pause: ReturnType<typeof setTimeout> | undefined;
-	let asked = untrack(() => filters.q);
-	$effect(() => {
-		if (filters.q !== asked) words = asked = filters.q;
-	});
-	function search(wait: number) {
-		clearTimeout(pause);
-		pause = setTimeout(() => {
-			asked = words.trim();
-			apply({ q: asked || null });
-		}, wait);
-	}
-	$effect(() => () => clearTimeout(pause));
-
 	interface Choice {
 		value: string;
 		label: string;
@@ -61,14 +46,6 @@
 		items.map((item) => ({ value: String(item.id), label: item.name }));
 
 	const selects = $derived<{ name: FilterName; label: string; choices: Choice[] }[]>([
-		{
-			name: 'year',
-			label: 'Academic year',
-			choices: [
-				{ value: 'all', label: 'All years' },
-				...lists.years.map((year) => ({ value: String(year), label: academicYearName(year) }))
-			]
-		},
 		{
 			name: 'faculty',
 			label: 'Faculty',
@@ -109,8 +86,6 @@
 	}
 
 	function clear() {
-		clearTimeout(pause);
-		words = asked = '';
 		apply({ q: null, ...Object.fromEntries(FILTERS.map((name) => [name, null])) });
 	}
 </script>
@@ -118,40 +93,19 @@
 <search class={['toolbar', { opened }]}>
 	<form
 		class="inner"
-		aria-label="Find events"
-		onsubmit={(submit) => {
-			submit.preventDefault();
-			search(0);
-		}}
+		aria-label="Filter events"
+		onsubmit={(submit) => submit.preventDefault()}
 	>
 		<div class="first">
-			<div class="words">
-				<label for="{id}-q">Search</label>
-				<input
-					id="{id}-q"
-					class="input"
-					type="search"
-					name="q"
-					placeholder="Title, venue, faculty, club or file"
-					maxlength="200"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck="false"
-					enterkeyhint="search"
-					bind:value={words}
-					oninput={() => search(300)}
-				/>
-			</div>
-			<div class="toggle">
-				<Button
-					icon={SlidersHorizontal}
-					motion="grow"
-					aria-expanded={opened}
-					aria-controls="{id}-filters"
-					onclick={() => (opened = !opened)}
-				>
-					Filters{#if active}&nbsp;({active}){/if}
-				</Button>
+			<div class="last">
+				<p role="status">
+					<strong>{total} {total === 1 ? 'event' : 'events'}</strong>
+					{#if filters.q}for “{filters.q}”{/if}
+					{filters.year === 'all' ? 'in all years' : `in ${academicYearName(Number(filters.year))}`}
+				</p>
+				{#if active || filters.q}
+					<Button icon={FilterX} motion="tilt" variant="quiet" onclick={clear}>Clear</Button>
+				{/if}
 			</div>
 			<div class="more">
 				<label for="{id}-scope">Whose events</label>
@@ -163,6 +117,20 @@
 				>
 					<option value="">{me.is_hod ? `${me.department.code} events` : 'My events'}</option>
 					<option value="all">All departments</option>
+				</select>
+			</div>
+			<div class="more">
+				<label for="{id}-year">Academic year</label>
+				<select
+					id="{id}-year"
+					class="input"
+					value={filters.year}
+					onchange={(event) => choose('year', event.currentTarget.value)}
+				>
+					<option value="all">All years</option>
+					{#each lists.years as year (year)}
+						<option value={String(year)}>{academicYearName(year)}</option>
+					{/each}
 				</select>
 			</div>
 			<div class="more">
@@ -179,6 +147,15 @@
 					<option value="missing">Most files missing</option>
 				</select>
 			</div>
+			<Button
+				icon={SlidersHorizontal}
+				motion="grow"
+				aria-expanded={opened}
+				aria-controls="{id}-filters"
+				onclick={() => (opened = !opened)}
+			>
+				Filters{#if hidden}&nbsp;({hidden}){/if}
+			</Button>
 		</div>
 		<div class="filters" id="{id}-filters">
 			{#each selects as { name, label, choices } (name)}
@@ -197,15 +174,6 @@
 				</div>
 			{/each}
 		</div>
-		<div class="last">
-			<p role="status">
-				{total} {total === 1 ? 'event' : 'events'}
-				{filters.year === 'all' ? 'in all years' : `in ${academicYearName(Number(filters.year))}`}
-			</p>
-			{#if active || filters.q}
-				<Button icon={FilterX} motion="tilt" variant="quiet" onclick={clear}>Clear filters</Button>
-			{/if}
-		</div>
 	</form>
 </search>
 
@@ -213,15 +181,15 @@
 	.toolbar {
 		display: block;
 		position: sticky;
-		inset-block-start: 0;
+		inset-block-start: var(--bar);
 		z-index: 2;
 		margin-block-start: 1.5rem;
 		margin-inline: -0.75rem;
 	}
 
 	.inner {
-		padding: 0.75rem;
-		border-block: 1px solid var(--line);
+		padding: 0.6rem 0.75rem 0.75rem;
+		border-block-end: 1px solid var(--line);
 		background: var(--page);
 	}
 
@@ -229,15 +197,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: end;
-		gap: 0.75rem;
-	}
-
-	.words {
-		flex: 2 1 14rem;
+		gap: 0.6rem 0.75rem;
 	}
 
 	.more {
-		flex: 1 1 9rem;
+		flex: 0 1 11rem;
 	}
 
 	label {
@@ -248,37 +212,37 @@
 		font-weight: 600;
 	}
 
-	.toggle {
-		display: none;
-	}
-
 	.filters {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-		gap: 0.75rem;
+		gap: 0.6rem 0.75rem;
 		margin-block-start: 0.6rem;
+	}
+
+	.toolbar:not(.opened) .filters {
+		display: none;
 	}
 
 	.last {
 		display: flex;
+		flex: 1 1 14rem;
 		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.5rem;
 		min-block-size: 44px;
-		margin-block-end: -0.5rem;
 	}
 
 	@media (width < 800px) {
-		.toggle {
-			display: block;
-		}
-
-		.words {
-			flex-basis: 9rem;
-		}
-
-		.toolbar:not(.opened) :is(.more, .filters) {
+		.toolbar:not(.opened) .more {
 			display: none;
+		}
+
+		.last {
+			flex-basis: 9rem;
+			line-height: 1.3;
+		}
+
+		.more {
+			flex: 1 1 8.5rem;
 		}
 
 		/* Opened, it is taller than the space it would leave for the list. */

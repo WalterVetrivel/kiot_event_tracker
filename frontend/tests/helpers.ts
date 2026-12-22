@@ -46,6 +46,11 @@ export async function addEvent(page: Page, title: string, start: number, days = 
 	return (await response.json()) as { id: number; version: number };
 }
 
+export async function idOf(page: Page, title: string): Promise<number> {
+	const response = await page.request.get('/api/events', { params: { q: title } });
+	return (await response.json()).items[0].id;
+}
+
 export const HOD = 'Mr. T. Karthikeyan';
 export const KARTHIK = 'Karthik Subramani';
 export const DIVYA = 'Divya Natarajan';

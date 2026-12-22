@@ -201,6 +201,7 @@
 
 	legend {
 		padding-inline: 0.35rem;
-		font-weight: 800;
+		font-family: var(--heading-font);
+		font-weight: 600;
 	}
 </style>

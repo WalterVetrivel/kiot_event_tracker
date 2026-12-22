@@ -1,15 +1,38 @@
 <script lang="ts">
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import List from '@lucide/svelte/icons/list';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Search from '@lucide/svelte/icons/search';
+	import X from '@lucide/svelte/icons/x';
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { adding } from '#lib/adding.svelte.ts';
 	import { ApiError, api, type Me } from '#lib/api.ts';
 	import logo from '#lib/assets/logo.png';
 	import { toasts } from '#lib/toasts.svelte.ts';
 	import Button from './Button.svelte';
+	import SiteSearch from './SiteSearch.svelte';
 	import ThemeButton from './ThemeButton.svelte';
 
 	let { me }: { me: Me | null } = $props();
 
+	const PAGES = [
+		{ href: '/', name: 'Events', icon: List },
+		{ href: '/calendar', name: 'Calendar', icon: CalendarDays }
+	];
+
 	let leaving = $state(false);
+	/** On phones the search box takes the place of the links while it is used. */
+	let searching = $state(false);
+	let search = $state<SiteSearch>();
+
+	async function startSearch() {
+		searching = true;
+		await tick();
+		search?.focus();
+	}
 
 	async function switchPerson() {
 		leaving = true;
@@ -25,10 +48,40 @@
 </script>
 
 <header>
-	<a href="/">
+	<a class="home" href="/">
 		<img src={logo} alt="" width="48" height="48" />
 		<span>KIOT Event Tracker</span>
 	</a>
+	{#if me && page.route.id?.startsWith('/(app)')}
+		<div class={['tools', { searching }]}>
+			<nav aria-label="Pages">
+				{#each PAGES as { href, name, icon: Icon } (href)}
+					<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}><Icon /> {name}</a>
+				{/each}
+			</nav>
+			<div class="search"><SiteSearch bind:this={search} onleave={() => (searching = false)} /></div>
+			<div class="toggle">
+				<Button
+					icon={searching ? X : Search}
+					motion={searching ? 'turn' : 'grow'}
+					variant="header"
+					label={searching ? 'Close search' : 'Search'}
+					onclick={() => (searching ? (searching = false) : startSearch())}
+				/>
+			</div>
+			<div class="add">
+				<Button
+					icon={Plus}
+					motion="turn"
+					variant="main"
+					iconOnlyOnPhones
+					onclick={() => adding.show()}
+				>
+					Add event
+				</Button>
+			</div>
+		</div>
+	{/if}
 	<div class="right">
 		{#if me}
 			<p>
@@ -39,13 +92,10 @@
 				icon={ArrowLeftRight}
 				motion="forward"
 				variant="header"
-				iconOnlyOnPhones
+				label="Switch person"
 				progress={leaving ? 'working' : 'idle'}
-				workingText="Signing out"
 				onclick={switchPerson}
-			>
-				Switch person
-			</Button>
+			/>
 		{/if}
 		<ThemeButton />
 	</div>
@@ -53,33 +103,41 @@
 
 <style>
 	header {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 3;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.5rem clamp(1rem, 4vw, 2rem);
+		gap: 0 1.25rem;
+		min-block-size: 64px;
+		padding-inline: clamp(1rem, 4vw, 2rem);
 		background: var(--header);
 		color: var(--on-header);
 	}
 
 	a {
+		border-radius: 8px;
+		color: inherit;
+		text-decoration: none;
+
+		&:focus-visible {
+			outline-color: currentColor;
+			outline-offset: 0;
+		}
+	}
+
+	.home {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		border-radius: 6px;
-		color: inherit;
-		font-size: 1.25rem;
-		font-weight: 800;
+		gap: 0.6rem;
+		font-family: var(--heading-font);
+		font-size: 1.0625rem;
+		font-weight: 600;
 		line-height: 1.1;
-		text-decoration: none;
 
 		&:hover span {
 			text-decoration: underline;
 			text-underline-offset: 4px;
-		}
-
-		&:focus-visible {
-			outline-color: currentColor;
 		}
 	}
 
@@ -87,14 +145,63 @@
 		flex: none;
 	}
 
+	.tools {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: 0.75rem;
+		min-inline-size: 0;
+	}
+
+	nav {
+		display: flex;
+		gap: 0.25rem;
+
+		a {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+			min-block-size: 40px;
+			padding-inline: 0.75rem;
+			font-weight: 700;
+
+			&[aria-current] {
+				background: var(--on-header);
+				color: #20409a;
+			}
+
+			& :global(svg) {
+				inline-size: 1.15rem;
+				block-size: 1.15rem;
+			}
+		}
+	}
+
+	.search {
+		flex: 1 1 10rem;
+		max-inline-size: 26rem;
+		margin-inline-start: auto;
+	}
+
+	.add {
+		flex: none;
+	}
+
+	.toggle {
+		display: none;
+	}
+
 	.right {
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
+		margin-inline-start: auto;
 	}
 
 	p {
-		margin-inline-end: 0.5rem;
+		white-space: nowrap;
+		margin-inline-end: 0.25rem;
+		font-size: 0.9375rem;
 		line-height: 1.25;
 		text-align: end;
 
@@ -104,18 +211,57 @@
 		}
 
 		span {
-			font-size: 0.875rem;
+			font-size: 0.8125rem;
 		}
 	}
 
-	/* On phones the name takes the place of the app's name, beside the logo. */
+	@media (hover: hover) {
+		nav a:not([aria-current]):hover {
+			background: var(--header-hover);
+		}
+	}
+
+	/* Two rows. The first scrolls away and the second, with the tools, stays. */
+	@media (width < 1100px) {
+		header:has(.tools) {
+			inset-block-start: -64px;
+			flex-wrap: wrap;
+		}
+
+		.home,
+		.right {
+			block-size: 64px;
+		}
+
+		.tools {
+			order: 1;
+			flex: 1 0 100%;
+			block-size: 56px;
+		}
+	}
+
 	@media (width < 640px) {
-		header:has(p) a span {
+		/* The name takes the place of the app's name, beside the logo. */
+		header:has(p) .home span {
 			position: absolute;
 			inline-size: 1px;
 			block-size: 1px;
 			overflow: hidden;
 			clip-path: inset(50%);
+		}
+
+		.tools {
+			gap: 0.35rem;
+		}
+
+		.toggle {
+			display: block;
+			margin-inline-start: auto;
+		}
+
+		.tools:not(.searching) .search,
+		.searching :is(nav, .add) {
+			display: none;
 		}
 	}
 </style>

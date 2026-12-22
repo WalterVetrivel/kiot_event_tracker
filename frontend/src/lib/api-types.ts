@@ -335,6 +335,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar Day
+         * @description The events on one day, with the details that lists show.
+         */
+        get: operations["calendar_day_api_calendar__day__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/documents": {
         parameters: {
             query?: never;
@@ -1324,6 +1344,7 @@ export interface operations {
                 club?: number | null;
                 category?: number | null;
                 faculty?: number | null;
+                role?: ("in_charge" | "member") | null;
                 missing?: ("any" | "circular" | "profile" | "attendance" | "report") | null;
                 deleted?: boolean;
                 sort?: "nearest" | "title" | "missing";
@@ -1730,6 +1751,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_day_api_calendar__day__get: {
+        parameters: {
+            query?: {
+                scope?: "mine" | "department" | "all";
+            };
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: {
+                kiot_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"][];
                 };
             };
             /** @description Validation Error */

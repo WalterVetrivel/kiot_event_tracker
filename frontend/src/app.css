@@ -21,6 +21,15 @@
 	--alert: light-dark(#b83512, #ff9274);
 	--alert-tint: light-dark(rgb(184 53 18 / 0.08), rgb(255 146 116 / 0.14));
 
+	--heading-font: 'Poppins', 'Nunito Variable', system-ui, sans-serif;
+
+	/* How much of the top bar stays in view while scrolling */
+	--bar: 64px;
+
+	@media (width < 1100px) {
+		--bar: 56px;
+	}
+
 	--shadow: 0 8px 28px rgb(10 16 45 / 0.22);
 
 	/* The choice made with the header button lives in this meta tag. */
@@ -57,8 +66,9 @@ h1,
 h2,
 h3 {
 	margin: 0;
-	line-height: 1.2;
-	font-weight: 800;
+	font-family: var(--heading-font);
+	line-height: 1.25;
+	font-weight: 600;
 	text-wrap: balance;
 }
 
@@ -156,9 +166,93 @@ textarea.input {
 	}
 }
 
-/* The search and filter bar sticks to the top. Focused items stay clear of it. */
-html:has(.toolbar) {
-	scroll-padding-block-start: 14rem;
+/* What an event's colour means, everywhere in the app. "ink" is for icons on the page colour. */
+[data-kind='upcoming'] {
+	--fill: #fcb040;
+	--on-fill: #151b33;
+	--ink: light-dark(#8a5300, #fcb040);
+}
+
+[data-kind='complete'] {
+	--fill: light-dark(#20409a, #3f63c8);
+	--on-fill: #ffffff;
+	--ink: var(--link);
+}
+
+[data-kind='missing'] {
+	--fill: #f15d35;
+	--on-fill: #151b33;
+	--ink: var(--alert);
+}
+
+[data-kind='waiting'] {
+	--fill: var(--page);
+	--on-fill: var(--text);
+	--edge: 2px dashed var(--control-line);
+	--ink: var(--text-quiet);
+}
+
+/* A list that opens under a text box */
+.dropdown {
+	max-block-size: none;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--control-line);
+	border-radius: 10px;
+	background: var(--panel);
+	color: var(--text);
+	box-shadow: var(--shadow);
+	overflow: clip;
+
+	[role='listbox'] {
+		max-block-size: min(16rem, 45dvh);
+		padding-block: 0.35rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	.option {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-block-size: 44px;
+		padding: 0.35rem 0.75rem;
+		cursor: pointer;
+
+		&[data-active='true'] {
+			background: var(--link-tint);
+			outline: 2px solid var(--link);
+			outline-offset: -2px;
+		}
+
+		@media (hover: hover) {
+			&:hover {
+				background: var(--link-tint);
+			}
+		}
+	}
+
+	@supports (position-area: block-end) {
+		inset: auto;
+		inline-size: anchor-size(inline);
+		margin-block: 4px;
+		position-area: block-end;
+		position-try-fallbacks: flip-block;
+	}
+
+	@supports not (position-area: block-end) {
+		inset: calc(var(--top) + 4px) auto auto var(--left);
+		inline-size: var(--width);
+	}
+}
+
+/* The top bar and the filters stay in view. Focused items stay clear of them. */
+html {
+	scroll-padding-block-start: calc(var(--bar) + 1rem);
+
+	&:has(.toolbar) {
+		scroll-padding-block-start: calc(var(--bar) + 8rem);
+	}
 }
 
 .toolbar {

@@ -459,6 +459,7 @@ class Filters:
     club: int | None = None
     category: int | None = None
     faculty: int | None = None
+    role: str | None = None
     missing: str | None = None
     deleted: bool = False
     sort: str = "nearest"
@@ -466,8 +467,9 @@ class Filters:
     page_size: int = 50
 
 
-def on_team(user_id: int) -> ColumnElement[bool]:
-    return exists().where(EventMember.event_id == Event.id, EventMember.user_id == user_id)
+def on_team(user_id: int, role: str | None = None) -> ColumnElement[bool]:
+    found = exists().where(EventMember.event_id == Event.id, EventMember.user_id == user_id)
+    return found.where(EventMember.role == role) if role else found
 
 
 def joins_department(department_id: int) -> ColumnElement[bool]:
@@ -536,7 +538,7 @@ def matching(person: User, filters: Filters) -> Select[tuple[Event]]:
     if filters.category is not None:
         query = query.where(Event.category_id == filters.category)
     if filters.faculty is not None:
-        query = query.where(on_team(filters.faculty))
+        query = query.where(on_team(filters.faculty, filters.role))
     if filters.missing:
         missing = exists().where(missing_documents.c.event_id == Event.id)
         if filters.missing != "any":
@@ -607,7 +609,7 @@ def events_between(db: Session, person: User, first: date, last: date, scope: st
         .where(Event.start_date <= last, Event.end_date >= first)
         .order_by(Event.start_date, Event.end_date.desc(), Event.id)
     )
-    return list(db.scalars(query))
+    return list(db.scalars(query.options(*LISTED)))
 
 
 def missing_types(db: Session, events: Iterable[Event]) -> dict[int, set[str]]:

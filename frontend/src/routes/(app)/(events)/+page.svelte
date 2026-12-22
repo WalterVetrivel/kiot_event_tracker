@@ -3,23 +3,23 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Send from '@lucide/svelte/icons/send';
 	import UserCheck from '@lucide/svelte/icons/user-check';
-	import { goto, invalidate } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { adding } from '#lib/adding.svelte.ts';
 	import Button from '#lib/components/Button.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import ActionList from '#lib/components/events/ActionList.svelte';
+	import PersonLink from '#lib/components/PersonLink.svelte';
 	import DeletedEvents from '#lib/components/events/DeletedEvents.svelte';
-	import EventForm from '#lib/components/events/EventForm.svelte';
 	import EventRow from '#lib/components/events/EventRow.svelte';
 	import EventSection from '#lib/components/events/EventSection.svelte';
 	import Toolbar from '#lib/components/events/Toolbar.svelte';
 	import { countActive } from '#lib/filters.ts';
 	import { withQuery } from '#lib/links.ts';
-	import { toasts } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	let adding = $state(false);
 	let seeingDeleted = $state(false);
 
 	const openAt = (id: number, step: App.PageState['step']) =>
@@ -45,7 +45,7 @@
 
 <div class="top">
 	<div>
-		<h1>{data.me.is_hod ? `${data.me.department.code} events` : 'Your events'}</h1>
+		<h1>{data.filters.q ? 'Search results' : data.me.is_hod ? `${data.me.department.code} events` : 'Your events'}</h1>
 		<p>
 			{#if data.incomplete}
 				<a href={withQuery(page.url, { scope: null, missing: 'any', year: 'all' })} data-sveltekit-reset="false">
@@ -56,17 +56,17 @@
 			{/if}
 		</p>
 	</div>
-	<Button icon={Plus} motion="turn" variant="main" onclick={() => (adding = true)}>Add event</Button>
+	<Button icon={Plus} motion="turn" variant="main" onclick={() => adding.show()}>Add event</Button>
 </div>
 
-{#if data.queue && waiting}
-	<section class="attention" aria-labelledby="attention-heading">
-		<h2 id="attention-heading">Needs your action <span>{waiting}</span></h2>
-		<ul>
+{#if data.filters.q}
+	<!-- Only the results matter while searching. -->
+{:else if data.queue && waiting}
+	<ActionList title="Needs your action" count={waiting}>
 			{#each data.queue.to_approve as event (event.id)}
 				<EventRow {event}>
 					{#snippet note()}
-						<p>Added by {event.created_by.name}. <strong>Waiting for your approval.</strong></p>
+						<p>Added by <PersonLink person={event.created_by} /></p>
 					{/snippet}
 					{#snippet action()}
 						<Button icon={UserCheck} motion="grow" onclick={() => openAt(event.id, 'review')}>
@@ -77,7 +77,6 @@
 			{/each}
 			{#each data.queue.to_allocate as event (event.id)}
 				<EventRow {event}>
-					{#snippet note()}<p>Approved. <strong>No in-charge yet.</strong></p>{/snippet}
 					{#snippet action()}
 						<Button icon={UserCheck} motion="grow" onclick={() => openAt(event.id, 'team')}>
 							Set in-charge<span class="visually-hidden">&nbsp;for {event.title}</span>
@@ -85,19 +84,14 @@
 					{/snippet}
 				</EventRow>
 			{/each}
-		</ul>
-	</section>
+	</ActionList>
 {:else if data.sent.length}
-	<section class="attention" aria-labelledby="attention-heading">
-		<h2 id="attention-heading">Sent to your HOD <span>{data.sent.length}</span></h2>
-		<ul>
+	<ActionList title="Sent to your HOD" count={data.sent.length}>
 			{#each data.sent as event (event.id)}
 				<EventRow {event}>
 					{#snippet note()}
 						{#if event.state === 'returned'}
-							<p><strong class="problem">Sent back:</strong> {event.return_reason}</p>
-						{:else}
-							<p>Waiting for approval</p>
+							<p><strong>The HOD’s reason:</strong> {event.return_reason}</p>
 						{/if}
 					{/snippet}
 					{#snippet action()}
@@ -109,8 +103,7 @@
 					{/snippet}
 				</EventRow>
 			{/each}
-		</ul>
-	</section>
+	</ActionList>
 {/if}
 
 <Toolbar
@@ -133,21 +126,6 @@
 	</Modal>
 {/if}
 
-<Modal bind:open={adding} title="Add event" closeOnOutsideClick={false}>
-	{#if adding}
-		<EventForm
-			me={data.me}
-			lists={data.lists}
-			oncancel={() => (adding = false)}
-			onsaved={async (message) => {
-				adding = false;
-				toasts.show(message);
-				await invalidate('app:events');
-			}}
-		/>
-	{/if}
-</Modal>
-
 <style>
 	.top {
 		display: flex;
@@ -159,31 +137,6 @@
 
 	h1 + p {
 		margin-block-start: 0.35rem;
-	}
-
-	.attention {
-		margin-block-start: 1.5rem;
-		padding: 1rem 1.25rem 0;
-		border: 1px solid var(--line);
-		border-inline-start: 5px solid var(--action);
-		border-radius: 10px;
-
-		h2 {
-			margin-block-end: 0.75rem;
-			font-size: 1.25rem;
-
-			span {
-				color: var(--text-quiet);
-				font-size: 1rem;
-				font-weight: 600;
-			}
-		}
-
-		ul {
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
 	}
 
 	.deleted {

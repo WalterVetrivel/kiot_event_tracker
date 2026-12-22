@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { DIVYA, HOD, KARTHIK, addEvent, another, day, signIn, unique } from './helpers.ts';
+import { DIVYA, HOD, KARTHIK, addEvent, another, day, idOf, signIn, unique } from './helpers.ts';
 
 test('an event goes from a proposal to an allocated team', async ({ page, browser }) => {
 	const title = unique('Robotics Workshop');
 	await signIn(page, KARTHIK);
-	await page.getByRole('button', { name: 'Add event' }).click();
+	await page.getByRole('banner').getByRole('button', { name: 'Add event' }).click();
 	const form = page.getByRole('dialog', { name: 'Add event' });
 
 	// Mistakes are shown beside the field, and focus goes to the first.
@@ -21,15 +21,22 @@ test('an event goes from a proposal to an allocated team', async ({ page, browse
 	await expect(form.getByText('on or after the start date')).toBeVisible();
 	await form.getByLabel(/End date/).fill(day(21));
 
-	await expect(form.getByRole('checkbox', { name: /CSE/ })).toBeDisabled();
-	await form.getByRole('checkbox', { name: 'ECX' }).check();
-	await form.getByLabel('New club').fill('scintel');
-	await form.getByLabel('New club').press('Enter');
-	await expect(form.getByRole('checkbox', { name: 'SCINTEL' })).toBeChecked();
-	const club = unique('Club');
-	await form.getByLabel('New club').fill(club);
-	await form.getByRole('button', { name: 'Add to list' }).last().click();
-	await expect(form.getByRole('checkbox', { name: club })).toBeChecked();
+	const departments = form.getByRole('combobox', { name: 'Departments' });
+	await expect(form.getByRole('button', { name: 'Remove CSE' })).toHaveCount(0);
+	await departments.fill('ecx');
+	await departments.press('Enter');
+	await expect(form.getByRole('button', { name: 'Remove ECX' })).toBeVisible();
+	await departments.press('Escape');
+
+	const clubs = form.getByRole('combobox', { name: /Clubs/ });
+	await clubs.click();
+	await page.getByRole('option', { name: 'ISTE' }).click();
+	await page.getByRole('option', { name: 'SCINTEL' }).click();
+	await clubs.press('Escape');
+	await expect(form, 'Esc closes only the list').toBeVisible();
+	await form.getByRole('button', { name: 'Remove ISTE' }).click();
+	await expect(form.getByRole('button', { name: 'Remove SCINTEL' })).toBeVisible();
+	await expect(form.getByRole('button', { name: 'Remove ISTE' })).toHaveCount(0);
 	await form.getByRole('button', { name: 'Send for approval' }).click();
 
 	await expect(form).toBeHidden();
@@ -42,9 +49,21 @@ test('an event goes from a proposal to an allocated team', async ({ page, browse
 	await queue.getByRole('button', { name: `Review ${title}` }).click();
 	const review = hod.getByRole('dialog', { name: 'Review event' });
 	await review.getByRole('button', { name: 'Approve and allocate' }).click();
-	await expect(review.getByText('Choose the in-charge first.')).toBeFocused();
-	await review.getByRole('radio', { name: `${DIVYA} as in-charge` }).check();
-	await review.getByRole('checkbox', { name: `${KARTHIK} as member` }).check();
+	const inCharge = review.getByLabel('In-charge');
+	await expect(inCharge).toBeFocused();
+	await expect(inCharge).toHaveAccessibleDescription('Choose the in-charge first.');
+	await expect(inCharge.locator('optgroup').first()).toHaveAttribute('label', 'CSE');
+	const divyaOption = inCharge.locator('option', { hasText: DIVYA });
+	await inCharge.selectOption((await divyaOption.getAttribute('value'))!);
+	const members = review.getByRole('combobox', { name: /Team members/ });
+	await members.fill('karthik sub');
+	await members.press('Enter');
+	await expect(review.getByRole('button', { name: `Remove ${KARTHIK}` })).toBeVisible();
+	// The in-charge is not offered again as a member.
+	await members.fill('divya');
+	await expect(hod.getByText('Nothing matches “divya”.')).toBeVisible();
+	await members.press('Escape');
+	await expect(review).toBeVisible();
 	await review.getByRole('button', { name: 'Approve and allocate' }).click();
 	const details = hod.getByRole('dialog', { name: title });
 	await expect(details.getByText('In-charge', { exact: true })).toBeVisible();
@@ -57,9 +76,12 @@ test('an event goes from a proposal to an allocated team', async ({ page, browse
 	await divya.getByRole('link', { name: title }).click();
 	await divya.getByRole('button', { name: 'Choose members' }).click();
 	const team = divya.getByRole('dialog', { name: 'Choose the team' });
-	await expect(team.getByRole('checkbox', { name: 'Arun Prakash as member' })).toBeVisible();
-	await expect(team.getByRole('radio')).toHaveCount(0);
-	await team.getByRole('checkbox', { name: 'Arun Prakash as member' }).check();
+	await expect(team.getByLabel('In-charge')).toHaveCount(0);
+	await team.getByRole('combobox', { name: /Team members/ }).click();
+	const cse = divya.getByRole('group', { name: 'CSE' });
+	await cse.getByRole('option', { name: /Arun Prakash/ }).click();
+	await expect(team.getByRole('button', { name: 'Remove Arun Prakash' })).toBeVisible();
+	await team.getByRole('combobox', { name: /Team members/ }).press('Escape');
 	await team.getByRole('button', { name: 'Save team' }).click();
 	const after = divya.getByRole('dialog', { name: title });
 	await expect(after.getByText('Arun Prakash').first()).toBeVisible();
@@ -146,22 +168,23 @@ test('a deleted event can be restored', async ({ page }) => {
 	await expect(details.getByRole('button', { name: 'Edit' })).toBeVisible();
 });
 
-test('filters combine, and a copied link opens the same view', async ({ page, isMobile }) => {
+test('filters combine, and a copied link opens the same view', async ({ page }) => {
 	await signIn(page, 'Anitha Selvam');
-	if (isMobile) await page.getByRole('button', { name: 'Filters' }).click();
+	await page.getByRole('button', { name: 'Filters' }).click();
 	await page.getByLabel('Whose events').selectOption('All departments');
 	await page.getByLabel('Academic year').selectOption('2025–26');
 	await page.getByLabel('Club', { exact: true }).selectOption('KIOT AWS Academy');
 	const past = page.getByRole('region', { name: /^Past/ });
-	await expect(past.getByRole('listitem')).toHaveCount(2);
+	await expect(past.getByRole('heading', { level: 3 })).toHaveCount(2);
 	await page.getByLabel('Faculty').selectOption(DIVYA);
-	await expect(past.getByRole('listitem')).toHaveCount(1);
+	await expect(past.getByRole('heading', { level: 3 })).toHaveCount(1);
 	await expect(page.getByRole('status').first()).toHaveText('1 event in 2025–26');
 
 	const link = page.url();
 	await page.goto('/');
 	await page.goto(link);
-	await expect(past.getByRole('listitem')).toHaveCount(1);
+	await page.getByRole('button', { name: /^Filters/ }).click();
+	await expect(past.getByRole('heading', { level: 3 })).toHaveCount(1);
 	await expect(page.getByLabel('Club', { exact: true })).toHaveValue('1');
 
 	// Opening an event adds to the address, and Back closes it again.
@@ -173,27 +196,97 @@ test('filters combine, and a copied link opens the same view', async ({ page, is
 	await expect(details).toBeHidden();
 	expect(page.url()).toBe(link);
 
-	await page.getByRole('button', { name: 'Clear filters' }).click();
+	await page.getByRole('button', { name: 'Clear' }).click();
 	await expect(page).toHaveURL('/?scope=all');
 });
 
-test('search waits for a pause and keeps the focus', async ({ page }) => {
-	await signIn(page, 'Anitha Selvam', '/?scope=all&year=all');
-	const past = page.getByRole('region', { name: /^Past/ });
-	const search = page.getByRole('searchbox', { name: 'Search' });
+test('the search in the top bar finds events and people', async ({ page, isMobile }) => {
+	await signIn(page, 'Anitha Selvam', '/calendar?month=2026-11');
+	const start = async () => {
+		if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click();
+	};
+	const search = page.getByRole('combobox', { name: 'Search events and people' });
+	await start();
 	await search.pressSequentially('mettur', { delay: 40 });
-	await expect(past.getByRole('listitem')).toHaveCount(1);
+	await expect(page.getByRole('option')).toHaveCount(2);
 	await expect(search).toBeFocused();
-	await expect(search).toHaveValue('mettur');
-	await search.fill('nothing like this');
-	await expect(past).toContainText('No past events match these filters.');
+	await page.getByRole('option', { name: /Mettur/ }).click();
+	const details = page.getByRole('dialog', { name: /Mettur/ });
+	await expect(details).toBeVisible();
+	await details.getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/calendar?month=2026-11');
+
+	await start();
+	await search.fill('divya');
+	await expect(page.getByRole('option', { name: /Divya Natarajan/ })).toBeVisible();
+	await search.press('ArrowDown');
+	await search.press('Enter');
+	await expect(page.getByRole('heading', { name: DIVYA, level: 1 })).toBeVisible();
+
+	await start();
+	await search.fill('mettur');
+	await search.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Search results' })).toBeVisible();
+	const past = page.getByRole('region', { name: /^Past/ });
+	await expect(past.getByRole('listitem').filter({ has: page.getByRole('heading') })).toHaveCount(1);
+	await page.getByRole('button', { name: 'Clear' }).click();
+	await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible();
+});
+
+test('a click anywhere on an event opens it, and a name opens the person', async ({ page }) => {
+	await signIn(page, HOD, '/?scope=all&year=2025&q=Cloud+Skills');
+	const item = page.locator('li', { has: page.getByRole('link', { name: 'Cloud Skills Workshop' }) });
+	await expect(item).not.toContainText('KIOT AWS Academy');
+	await item.click();
+	const details = page.getByRole('dialog', { name: 'Cloud Skills Workshop' });
+	await expect(details).toContainText('KIOT AWS Academy');
+	await details.getByRole('button', { name: 'Close' }).click();
+	await item.getByRole('link', { name: DIVYA }).click();
+	await expect(page).toHaveURL('/people/3');
+	const leading = page.getByRole('region', { name: /^In-charge of/ });
+	await expect(leading.getByRole('link', { name: 'Cloud Skills Workshop' })).toBeVisible();
+	await expect(page.getByRole('region', { name: /^Team member of/ })).toBeVisible();
+});
+
+test('the action list stays closed after it is closed', async ({ page }) => {
+	await signIn(page, HOD);
+	const toggle = page.getByRole('button', { name: /^Needs your action/ });
+	const review = page.getByRole('button', { name: 'Review Git and GitHub Basics' });
+	await expect(review).toBeVisible();
+	await toggle.click();
+	await expect(review).toBeHidden();
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(review).toBeHidden();
+	await toggle.click();
+	await expect(review).toBeVisible();
+});
+
+test('an HOD adds an event from a calendar day, already approved', async ({ page }) => {
+	const title = unique('Added on a day');
+	await signIn(page, HOD, '/calendar?month=2027-05');
+	await page.getByRole('button', { name: /12 May 2027/ }).click();
+	const chosen = page.getByRole('region', { name: 'Wednesday, 12 May 2027' });
+	await chosen.getByRole('button', { name: 'Add event on this day' }).click();
+	const form = page.getByRole('dialog', { name: 'Add event' });
+	await expect(form.getByLabel('Start date')).toHaveValue('2027-05-12');
+	await form.getByLabel('Title').fill(title);
+	await form.getByRole('button', { name: 'Add event' }).click();
+	const details = page.getByRole('dialog', { name: title });
+	await expect(details).toContainText('Upcoming');
+	await expect(details.getByRole('button', { name: 'Set in-charge' })).toBeVisible();
+	await details.getByRole('button', { name: 'Close' }).click();
+	await expect(chosen.getByRole('link', { name: title })).toBeVisible();
+	await page.request.delete(`/api/events/${await idOf(page, title)}?version=1`);
 });
 
 test('the filters stay at the top while the list scrolls', async ({ page }) => {
 	await signIn(page, HOD, '/?scope=all&year=all');
-	await page.getByRole('region', { name: /^Past/ }).getByRole('listitem').last().scrollIntoViewIfNeeded();
+	await page.getByRole('region', { name: /^Past/ }).getByRole('heading', { level: 3 }).last().scrollIntoViewIfNeeded();
 	const top = await page.locator('.toolbar').evaluate((bar) => bar.getBoundingClientRect().top);
-	expect(top).toBe(0);
+	const bar = await page.getByRole('banner').evaluate((bar) => bar.getBoundingClientRect().bottom);
+	expect(top).toBe(bar);
+	expect(bar).toBeGreaterThan(50);
 });
 
 test('an address with an unknown event explains itself', async ({ page }) => {
@@ -253,18 +346,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		};
 		await page.goto('/?scope=all&year=all');
 		await check('home');
-		await page.getByRole('button', { name: 'Add event' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Add event' }).click();
+		await page.getByRole('combobox', { name: /Clubs/ }).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
 		await check('add form');
 		await page.goto('/calendar?month=2026-11&scope=all');
 		await expect(page.getByRole('heading', { name: 'November 2026', exact: true })).toBeVisible();
 		await check('calendar');
+		await page.goto('/calendar?month=2026-11&day=2026-11-06');
+		await expect(page.getByRole('heading', { name: 'Friday, 6 November 2026' })).toBeVisible();
+		await check('calendar day');
+		await page.goto('/people/3');
+		await expect(page.getByRole('heading', { name: /In-charge of/ })).toBeVisible();
+		await check('person');
 
 		const { id } = await addEvent(page, unique('Accessible'), -3);
 		await page.goto(`/?event=${id}`);
 		await expect(page.getByRole('dialog')).toContainText('Missing');
 		await check('details');
 		await page.getByRole('button', { name: 'Set in-charge', exact: true }).click();
-		await expect(page.getByRole('radio').first()).toBeVisible();
+		await page.getByRole('combobox', { name: /Team members/ }).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
 		await check('team');
 		await page.goto(`/?event=${id}`);
 		await page.getByRole('button', { name: 'Add file: Attendance' }).click();

@@ -31,6 +31,8 @@
 	let step = $state<Step | 'details' | 'return' | 'upload' | 'remove' | 'text'>('details');
 	let fileType = $state<FileType>('circular');
 	let document = $state.raw<DocumentInfo>();
+	/** A new profile is read first, because its details can fill in the form. */
+	let waitForProfile = $state(false);
 	let restoring = $state(false);
 
 	// Keeps the last event on show while the modal closes.
@@ -39,7 +41,11 @@
 	$effect.pre(() => {
 		if (event) {
 			const another = untrack(() => event.id !== shown?.id || !open);
-			if (another) step = untrack(() => page.state.step) ?? 'details';
+			if (another) {
+				step = untrack(() => page.state.step) ?? 'details';
+				document = undefined;
+				waitForProfile = false;
+			}
 			shown = event;
 		}
 		open = event !== null || problem !== null;
@@ -48,10 +54,9 @@
 	// Follows the background reading of new files until it is finished.
 	const isReading = (d: DocumentInfo) => d.index_status === 'queued' || d.index_status === 'reading';
 	const reading = $derived(event?.documents.some(isReading));
-	/** A new profile is read first, because its details can fill in the form. */
-	let waitForProfile = $state(false);
 	const readingProfile = $derived(
-		waitForProfile && event?.documents.some((d) => d.id === document?.id && isReading(d))
+		// The event may not list the new file yet.
+		waitForProfile && !event?.documents.some((d) => d.id === document?.id && !isReading(d))
 	);
 	$effect(() => {
 		if (!(step === 'details' ? reading : step === 'people' && readingProfile)) return;
@@ -200,10 +205,12 @@
 					profileId={document?.type === 'profile' ? document.id : undefined}
 					oncancel={() => {
 						document = undefined;
+						waitForProfile = false;
 						back();
 					}}
 					onsaved={(message) => {
 						document = undefined;
+						waitForProfile = false;
 						saved(message);
 					}}
 				/>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIOT Event Tracker</title>
+<meta name="claude:search" content="Clickable prototype of a college event tracker with a sample sign-in for faculty and HODs. Faculty add events and see their upcoming and past ones; HODs approve events and allocate faculty. Has sticky search and filters, a calendar, an event details window and an assistant that proposes changes for approval. Teal and marigold app. All data is sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0b1b1e);--ink:light-dark(#10282b,#e8f1ef);--mute:light-dark(#4d6467,#a3b8b8);
+  --line:light-dark(#cddad8,#294145);--soft:light-dark(#f1f6f4,#13292d);
+  --band:light-dark(#0a4a52,#07363c);--band2:#0f5f69;--onband:#f2f8f6;--onmute:#b4d0d0;
+  --gold:#f5a800;--goldsoft:light-dark(#fff3d3,#3a2e0c);--link:light-dark(#0a5a64,#7ccfd3);
+  --bad:light-dark(#b92c1a,#ff9d8c);--badsoft:light-dark(#fdeae6,#3d1c17);--btn:light-dark(#0a4a52,#8fd6d8);--onbtn:light-dark(#fff,#062a2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Anek Latin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0;border:0}ul{list-style:none}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;font-weight:700;font-stretch:85%;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:700;font-stretch:88%}h3{font-size:18px;line-height:1.3;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 18px;border:1.5px solid var(--btn);border-radius:6px;background:none;color:var(--link);font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.main{background:var(--btn);color:var(--onbtn)}.btn.main:hover{filter:brightness(1.15)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#10282b}.btn.gold:hover{filter:brightness(1.07)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}.btn:disabled{opacity:.45;cursor:default}
+.lnk{background:none;border:0;padding:4px 0;min-height:32px;color:var(--link);text-decoration:underline;text-underline-offset:3px;text-align:start;font-weight:600}
+input:not([type=checkbox],[type=radio],[type=file]),select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:light-dark(#0a4a52,#8fd6d8);flex:none;margin:0}
+.small{font-size:15px;color:var(--mute)}.warn{color:var(--bad);font-weight:600}
+.hide{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.pad{padding-inline:clamp(16px,3vw,36px)}
+/* sign in */
+.login{min-height:100dvh;background:var(--band);color:var(--onband);display:grid;place-items:center;padding:24px 16px}
+.login>div{width:min(460px,100%)}.login p{color:var(--onmute);margin-block:10px 24px}
+.login li button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 18px;margin-bottom:10px;border:0;border-radius:8px;background:var(--gold);color:#10282b;text-align:start;font-weight:700;font-size:19px}
+.login li+li button{background:var(--band2);color:#fff}.login li button:hover{filter:brightness(1.1)}.login li span{font-size:16px;font-weight:500}
+.login label{display:block;margin-block:22px 4px;font-size:15px}.login .r{display:flex;gap:10px}.login select{background:var(--band2);color:#fff;border-color:transparent}.login option{background:#0a4a52}
+.login .btn{color:#fff;border-color:#ffffff80}.login .btn:hover{background:var(--band2)}
+/* shell */
+#app{display:grid;grid-template-columns:minmax(0,1fr) 388px;align-items:start}
+header{background:var(--band);color:var(--onband)}
+.top{display:flex;align-items:center;gap:6px 24px;padding-block:12px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:750;font-stretch:85%}
+nav{display:flex;gap:4px;margin-inline-end:auto}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;color:var(--onmute);text-decoration:none;font-weight:600}
+nav a:hover{color:#fff}nav a[aria-current]{background:var(--band2);color:#fff}
+.who{display:flex;align-items:center;gap:14px;font-size:15px;line-height:1.25;text-align:end}.who .lnk{color:#fff}.who span span{color:var(--onmute)}
+.hero{background:var(--band);color:var(--onband);padding-block:18px 26px}
+.hero .row{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}.hero p{color:var(--onmute);margin-top:6px}
+main{display:block;padding-bottom:56px}
+/* needs action */
+.queue{background:var(--goldsoft);padding-block:20px 8px}.queue h2{margin-bottom:10px}
+.q{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;padding-block:14px;border-top:1px solid light-dark(#e6cf94,#5b4a1c);align-items:center}
+.q .btn{position:relative;z-index:1}
+/* sticky tools */
+.tools{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1.5px solid var(--line);padding-block:12px}
+.tools .a{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px}
+.tools .b{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:10px}
+.tools select{text-overflow:ellipsis;padding-inline:9px 4px}.tools select.on{border-color:var(--btn);background:var(--goldsoft);font-weight:600}
+.tools .c{display:flex;justify-content:space-between;align-items:center;min-height:32px;margin-top:6px}
+.ftog{display:none}
+/* list */
+.grp{display:flex;align-items:baseline;gap:10px;margin-block:26px 12px}
+.ev{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) 190px 154px;gap:16px;padding-block:14px;border-top:1px solid var(--line);align-items:start}
+.ev:hover{background:linear-gradient(var(--soft),var(--soft))}
+.day{line-height:1.05}.day b{display:block;font-size:29px;font-stretch:80%;font-weight:700;white-space:nowrap}
+.tt{border:0;background:none;padding:0;text-align:start;font-size:19px;font-weight:650;line-height:1.25}.tt::after{content:"";position:absolute;inset:0}.tt:focus-visible{outline:0}.tt:focus-visible::after{outline:3px solid var(--gold);outline-offset:-3px}
+.marks{display:flex;gap:5px}
+.marks span{width:34px;height:40px;display:grid;place-items:center;border-radius:3px 11px 3px 3px;font-size:15px;font-weight:700;border:1.5px solid var(--btn);background:var(--btn);color:var(--onbtn)}
+.marks .miss{background:var(--badsoft);border:1.5px dashed var(--bad);color:var(--bad)}.marks .later{background:none;border:1.5px solid var(--line);color:var(--mute)}
+.none{padding:22px 0;border-top:1px solid var(--line);color:var(--mute)}
+/* calendar */
+.year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-top:1px solid #ffffff2e;margin-top:16px}
+.year button{display:flex;flex-direction:column;justify-content:end;gap:4px;height:112px;padding:8px 5px 8px;border:0;border-inline-end:1px solid #ffffff2e;background:none;color:var(--onmute)}
+.year button:last-child{border:0}.year button:hover{background:#ffffff12}.year button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.year i{display:block;height:13px;border-radius:2px}.year span{font-size:15px;margin-top:3px}
+.k-done{background:#6fb3b6;color:#0b2f34}.k-todo{background:repeating-linear-gradient(135deg,#ff9a86 0 6px,#f3826c 6px 9px);color:#3a0f07}.k-next{background:var(--gold);color:#10282b}.k-wait{background:light-dark(#fff3d3,#3a2e0c);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.hero.cal{padding-bottom:0}.sw{display:flex;gap:4px;flex-wrap:wrap}.sw button{min-height:44px;padding:0 14px;border:1.5px solid #ffffff60;border-radius:6px;background:none;color:#fff;font-weight:600}.sw button[aria-pressed=true]{background:#fff;color:#0a4a52}
+.cbar{display:flex;align-items:center;gap:10px;margin-block:20px 12px;flex-wrap:wrap}.cbar h2{margin-inline-end:auto}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
+.month>*{border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dow{padding:6px 8px;font-size:15px;font-weight:600;color:var(--mute)}
+.cell{min-height:104px;padding:5px 0 7px}.cell.out{background:var(--soft)}.cell time{display:inline-block;padding:0 7px;margin-inline-start:3px;font-size:15px;line-height:24px}.cell.now time{background:var(--btn);color:var(--onbtn);border-radius:12px;font-weight:700}
+.pill{display:block;width:calc(100% - 8px);margin:4px 4px 0;border:0;border-radius:4px;padding:4px 7px;min-height:28px;font-size:14px;font-weight:600;line-height:1.25;text-align:start;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pill.cont{margin-inline-start:0;width:calc(100% - 4px);border-start-start-radius:0;border-end-start-radius:0}.pill.go{margin-inline-end:0;width:calc(100% - 4px);border-start-end-radius:0;border-end-end-radius:0}.pill.cont.go{width:100%}
+.key{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:15px;color:var(--mute);padding-block:12px}.key i{display:inline-block;width:18px;height:12px;border-radius:2px;margin-inline-end:7px}
+.agenda{display:none}
+/* assistant */
+#chat{position:sticky;top:0;inset-inline:auto;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-inline-start:1.5px solid var(--line);border-radius:0;padding:0;background:var(--bg);color:var(--ink);overflow:hidden}
+#chat[open]{display:flex;flex-direction:column}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 10px;border-bottom:1px solid var(--line)}.ch .btn{display:none}
+.msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px;padding:16px 20px}
+.me{align-self:end;max-width:90%;background:var(--band);color:var(--onband);padding:9px 14px;border-radius:14px 14px 2px 14px;overflow-wrap:anywhere}
+.ai>*+*{margin-top:9px}
+.cite{border:0;background:var(--goldsoft);color:var(--ink);font-weight:700;font-size:14px;border-radius:4px;min-width:26px;min-height:24px;padding:0 6px;margin-inline-start:4px}
+.srcs button{display:block;width:100%;border:1.5px solid var(--line);border-radius:6px;background:none;padding:6px 12px;min-height:44px;text-align:start;font-size:15px;margin-top:6px}.srcs button:hover{background:var(--soft)}
+.hits li{padding-block:5px;border-top:1px solid var(--line)}
+.prop{border:2px solid var(--gold);border-radius:8px;padding:14px 16px}.prop.approved{border-color:var(--btn)}.prop.rejected{border:1.5px dashed var(--line)}
+.prop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-block:8px 12px}.prop dt{color:var(--mute)}.prop del{color:var(--mute);margin-inline-end:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.prop .btn{padding-inline:14px}
+details summary{cursor:pointer;font-size:15px;color:var(--mute);min-height:32px;align-content:center}
+pre{margin:6px 0 0;padding:10px;background:var(--soft);border-radius:6px;font-size:13px;overflow-x:auto}
+.ask{border-top:1.5px solid var(--line);padding:10px 20px 14px}
+.try{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin}.try button{flex:none;max-width:250px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:6px;background:none;font-size:15px;line-height:1.25;text-align:start;color:var(--link)}.try button:hover{background:var(--soft)}
+.ask form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.ask .btn{padding-inline:12px}.ask textarea{resize:none;height:46px}
+.file{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:16px;overflow-wrap:anywhere}
+.fab{display:none}
+/* modals */
+#dlg{border:0;border-radius:10px;padding:0;width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 40px);background:var(--bg);color:var(--ink);overflow:auto}
+dialog:modal{overscroll-behavior:contain}dialog::backdrop{background:#041a1ecc;overflow:hidden;overscroll-behavior:contain}
+.dl{padding:22px clamp(16px,3vw,28px) 0}.dl h1{font-size:30px;margin-bottom:16px}
+.dh{background:var(--band);color:var(--onband);padding:18px clamp(16px,3vw,28px) 20px}.dh h1{font-size:32px;margin-block:2px 8px}.dh p{color:var(--onmute)}.dh .t{display:flex;justify-content:space-between;align-items:start;gap:16px}
+.dh .acts{margin-top:14px}.dh .btn:not(.gold){color:#fff;border-color:#ffffff80}.dh .btn:not(.gold):hover{background:var(--band2)}
+.note{background:var(--goldsoft);padding:12px clamp(16px,3vw,28px)}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 32px;padding:20px clamp(16px,3vw,28px) 26px}
+.doc{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 14px;padding-block:12px;border-top:1px solid var(--line);align-items:center}.doc .marks{align-self:start}.doc .lnk{overflow-wrap:anywhere}
+.two h2{font-size:21px;margin-bottom:8px}.two section section{margin-bottom:22px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}.facts dt{color:var(--mute)}
+.person,.log li{padding-block:7px;border-top:1px solid var(--line);font-size:16px}
+.f{margin-bottom:16px}.f>label,legend{display:block;font-size:15px;font-weight:600;margin-bottom:4px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border:1.5px solid var(--line);border-radius:6px;font-weight:500;cursor:pointer}.chips label:has(:checked){border-color:var(--btn);background:var(--goldsoft)}
+.new{display:grid;grid-template-columns:minmax(0,280px) auto;justify-content:start;gap:8px;margin-top:8px}
+.err{display:none;color:var(--bad);font-size:15px;margin-top:4px}:user-invalid{border-color:var(--bad)!important}:user-invalid+.err,.err.on{display:block}
+.foot{position:sticky;bottom:0;display:flex;justify-content:end;gap:10px;flex-wrap:wrap;padding-block:14px 18px;background:var(--bg);border-top:1px solid var(--line)}
+.pick{width:100%;border-collapse:collapse}.pick th{font-size:15px;text-align:start;font-weight:600;color:var(--mute);padding:6px 4px}.pick td{border-top:1px solid var(--line);padding:4px}
+.pick th:nth-child(n+2),.pick td:nth-child(n+2){text-align:center;width:88px}.pick td label{display:grid;place-items:center;min-height:44px}
+.sheet p{margin-bottom:12px}.sheet mark{background:var(--gold);color:#10282b;padding:1px 3px}
+#toast{position:fixed;inset:auto 0 24px;margin-inline:auto;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:12px 20px;border:0;border-radius:8px;font-weight:600}
+footer{display:flex;justify-content:space-between;gap:4px 20px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-block:14px 24px}
+@media(max-width:1099px){#app{grid-template-columns:minmax(0,1fr)}
+  #chat{position:fixed;inset:auto 0 0;height:88dvh;border:0;border-radius:14px 14px 0 0}.ch .btn{display:inline-flex}
+  .fab{display:inline-flex;position:fixed;inset:auto 16px 16px auto;z-index:4;min-height:52px;padding-inline:22px;box-shadow:0 3px 12px #0006}main{padding-bottom:20px}footer{padding-bottom:88px}}
+@media(max-width:760px){.top{padding-block:8px 6px;gap:6px 10px}.who{gap:10px}.cbar h2{width:100%}.who{order:-1;margin-inline-start:auto}.brand{order:-2}nav{width:100%}nav a{flex:1;justify-content:center}.who span span{display:none}
+  .tools .a{grid-template-columns:minmax(0,1fr) auto}.tools .so{display:none}.tools.open .so{display:block;grid-column:1/-1}.ftog{display:inline-flex}
+  .tools .b{display:none;grid-template-columns:1fr 1fr}.tools.open .b{display:grid}
+  .ev{grid-template-columns:70px minmax(0,1fr);gap:6px 12px}.day b{font-size:24px}.ev>.ic,.ev>.fl{grid-column:2}
+  .q{grid-template-columns:70px minmax(0,1fr);gap:8px 12px}.q .btn{grid-column:2;justify-self:start}
+  .year button{height:84px;padding:6px 2px}.year i{height:9px}.year span{font-size:13px;font-stretch:78%}
+  .dow{padding:4px 0;text-align:center;font-size:14px}.cell{min-height:58px}.cell time{padding:0 5px;margin:0}.pill,.pill.cont,.pill.go{min-height:10px;height:10px;padding:0;font-size:0;display:block;pointer-events:none}.agenda{display:block}
+  .two{grid-template-columns:minmax(0,1fr)}
+  #dlg{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:14px 14px 0 0}.foot .btn{flex:1}.dl{padding-top:20px}
+  .pick th:nth-child(n+2),.pick td:nth-child(n+2){width:68px}}
+@media(max-width:385px){.who>span{display:none}}
+@media(max-width:420px){.g2{gap:0 10px}.g2 input{padding-inline:8px}}
+@media(prefers-reduced-motion:no-preference){@media(max-width:1099px){#chat:modal{transition:translate .25s ease-out}@starting-style{#chat:modal{translate:0 100%}}}@media(max-width:760px){#dlg{transition:translate .25s ease-out}@starting-style{#dlg[open]{translate:0 100%}}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<div id="live" class="hide" aria-live="polite"></div>
+<script>
+{
+/* ---------- sample data ---------- */
+const TODAY='2026-12-22';
+const DEPTS={CSE:'Computer Science',IT:'Information Technology','AI&DS':'AI and Data Science',ECE:'Electronics and Communication',EEE:'Electrical and Electronics',MECH:'Mechanical',CIVIL:'Civil','S&H':'Science and Humanities'};
+const CATS=['Workshop','Guest lecture','Seminar','FDP','Hackathon','Competition','Conference','Industrial visit','Cultural','Sports','Outreach'];
+const NOGUEST=['Cultural','Sports','Outreach','Industrial visit','Competition'];
+const TYPES={circular:['C','Circular'],profile:['P','Resource person profile'],attendance:['A','Attendance'],report:['R','Report'],other:['O','Other files']};
+// the first person listed in each department is its HOD
+const FAC=[['f1','Dr. Meena Raghavan','CSE'],['f2','Karthik Subramani','CSE'],['f3','Divya Natarajan','CSE'],['f4','Arun Prakash','CSE'],['f5','Dr. Lakshmi Venkat','IT'],['f6','Suresh Babu','IT'],['f7','Dr. Naveen Chandran','AI&DS'],['f8','Priya Dharshini','AI&DS'],['f9','Dr. Ramesh Kannan','ECE'],['f10','Kavitha Murugan','ECE'],['f11','Dr. Senthil Vel','EEE'],['f12','Anitha Selvam','EEE'],['f13','Dr. Gopal Krishnan','MECH'],['f14','Vignesh Raja','MECH'],['f15','Dr. Revathi Mohan','CIVIL'],['f16','Hari Prasad','CIVIL'],['f17','Dr. Janaki Iyer','S&H'],['f18','Joseph Antony','S&H']].map(([id,name,dept],i,a)=>({id,name,dept,hod:a.findIndex(x=>x[2]===dept)===i}));
+const fac=id=>FAC.find(f=>f.id===id);
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fd=s=>{const d=D(s);return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()};
+const range=e=>e.from===e.to?fd(e.from):e.from.slice(0,7)===e.to.slice(0,7)?+e.from.slice(8)+' to '+fd(e.to):fd(e.from)+' to '+fd(e.to);
+const ay=s=>+s.slice(0,4)-(+s.slice(5,7)<7?1:0),ayName=y=>`${y}–${String(y+1).slice(2)}`; // academic year: 1 July to 30 June
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+const low=s=>s.toLowerCase();
+
+function seed(){
+  // title, from, to, category, departments (first one hosts), clubs, venue, team (first is in-charge), documents, attendance, guest, report text
+  const rows=[
+  ['Cloud Foundations Bootcamp','2026-07-10','2026-07-11','Workshop','CSE,IT','Coding Club','Computer Lab 3','f2,f6','CRAP',84,'Nithya Balan, cloud architect','The bootcamp covered virtual machines, object storage and serverless functions across two days. Each student deployed a small web application by the end of day two.|Feedback was collected from 78 participants. Most asked for a follow-up session on containers and Kubernetes. Average rating was 4.4 out of 5.'],
+  ['Study Skills Seminar for First Years','2026-07-24','2026-07-24','Seminar','S&H','','Main Auditorium','f17,f18','CRAP',412,'Dr. Usha Kumar, counselling psychologist','The seminar introduced first-year students to note making, time planning and exam preparation.|Participants suggested smaller group sessions by department in place of a single large hall.'],
+  ['Project Expo 2026','2026-08-14','2026-08-14','Competition','MECH,EEE','Innovation Cell','Central Courtyard','f14,f12','CR',0,'','Thirty-two student teams displayed working models. The first prize went to a solar-assisted dryer for small farms, and the second to a low-cost pipe inspection crawler.|The judges recommended giving teams a mid-project review six weeks before the expo.'],
+  ['Robotics Hands-on Workshop','2026-08-28','2026-08-28','Workshop','ECE,MECH','Robotics Club','Embedded Systems Lab','f10,f14','CRAP',66,'Farhan Ali, robotics engineer','Students assembled a line-following robot and tuned its PID controller. Twenty kits were shared between 66 students.|Feedback said that three students to a kit was too many. Participants asked for more kits and a longer session on motor control. Average rating was 4.6 out of 5.'],
+  ["Teachers' Day Cultural Programme",'2026-09-05','2026-09-05','Cultural','S&H','Fine Arts Club','Main Auditorium','f18','CRA',530,'','Students presented music, dance and a short play for the faculty. The programme ran for two hours.'],
+  ['Smart Campus Hackathon','2026-09-18','2026-09-19','Hackathon','CSE,AI&DS','Coding Club,Innovation Cell','Innovation Lab','f3,f8,f4','CRAP',118,'Sanjay Mohan, product engineer','Twenty-six teams built prototypes over 24 hours on energy, transport and campus safety themes.|Team Volt won first prize for a classroom energy monitor that switches off idle lights and fans. Total expenditure was Rs. 48,500 against a sanctioned budget of Rs. 55,000.'],
+  ['Blood Donation Camp','2026-09-24','2026-09-24','Outreach','S&H,CIVIL','NSS','Seminar Hall 1','f18,f16','CRA',143,'','The camp was run with the district blood bank. 121 units were collected from 143 registered donors.'],
+  ['Guest Lecture on VLSI Design Flow','2026-10-09','2026-10-09','Guest lecture','ECE','','Seminar Hall 2','f9','CRA',92,'Deepa Krishnan, physical design lead','The speaker walked through the design flow from RTL to GDSII and described entry-level roles in chip design.|Students asked for access to open-source EDA tools in the VLSI lab.'],
+  ['Visit to Mettur Thermal Power Station','2026-10-23','2026-10-23','Industrial visit','EEE','','Mettur','f12,f11','CA',54,'',''],
+  ['Research Paper Writing FDP','2026-11-02','2026-11-06','FDP','CSE,S&H','','Conference Hall','f1,f17','CRAP',47,'Dr. Elango Pandian, journal editor','The five-day programme covered literature review, reference management, choosing a journal and responding to reviewers.|Nine participants completed a full draft during the week. Faculty asked for a mentoring group that meets every month.'],
+  ['Bridge Design Contest','2026-11-20','2026-11-20','Competition','CIVIL','Innovation Cell','Structures Lab','f16,f15','C',0,'',''],
+  ['Generative AI for Engineers','2026-12-11','2026-12-11','Workshop','AI&DS,CSE','Coding Club','Computer Lab 1','f7,f2','CAP',96,'Rahul Dev, machine learning engineer',''],
+  ['Embedded Systems Winter School','2026-12-21','2026-12-23','Workshop','ECE','Robotics Club','Embedded Systems Lab','f10,f9','CP',0,'Farhan Ali, robotics engineer',''],
+  ['Cybersecurity Awareness Session','2027-01-08','2027-01-08','Seminar','CSE,IT','','Seminar Hall 1','','',0,'',''],
+  ['Pongal Celebration','2027-01-13','2027-01-13','Cultural','S&H','Fine Arts Club','Central Courtyard','f18,f17','C',0,'',''],
+  ['Agentic AI Workshop','2027-02-05','2027-02-06','Workshop','CSE,AI&DS','Coding Club','Computer Lab 3','','',0,'',''],
+  ['National Conference on Sustainable Engineering','2027-02-18','2027-02-19','Conference','MECH,CIVIL,EEE','','Main Auditorium','f13,f15,f11','C',0,'',''],
+  ['Annual Sports Meet','2027-03-05','2027-03-05','Sports','S&H','Sports Club','College Ground','','',0,'',''],
+  ['Technical Symposium','2027-03-26','2027-03-27','Competition','CSE,IT,ECE','Coding Club,Robotics Club','Main Auditorium','f4,f5,f10','',0,'',''],
+  ['Careers in Power Systems','2027-04-09','2027-04-09','Guest lecture','EEE','','Seminar Hall 2','','',0,'','']];
+  const more=[
+  ['Web Development Bootcamp','2025-09-12','2025-09-13','Workshop','CSE,IT','Coding Club','Computer Lab 3','f2,f3','CRAP',72,'Nithya Balan, cloud architect','Students built and hosted a personal site over two days.|Participants asked for a session on Git before the next bootcamp. Average rating was 4.2 out of 5.'],
+  ['Python for Data Analysis','2025-11-14','2025-11-14','Workshop','CSE,AI&DS','','Computer Lab 1','f4,f2','CRAP',88,'Rahul Dev, machine learning engineer','The workshop covered pandas, charts and a small case study on rainfall data.|Feedback asked for more practice time.'],
+  ['Women in Engineering Meet','2026-03-09','2026-03-09','Seminar','CSE,ECE','','Seminar Hall 1','f3','CRAP',134,'Deepa Krishnan, physical design lead','Four alumnae spoke about careers in software and chip design.'],
+  ['Technical Symposium 2026','2026-03-27','2026-03-28','Competition','CSE,IT,ECE','Coding Club,Robotics Club','Main Auditorium','f4,f2,f10','CRA',610,'','Twelve contests drew 610 participants from 18 colleges.'],
+  ['Cloud Careers Talk','2027-01-19','2027-01-19','Guest lecture','CSE','Coding Club','Seminar Hall 2','f2','C',0,'','']];
+  const events=[...rows,...more].map(([title,from,to,cat,dp,cl,venue,tm,dc,n,guest,rep],i)=>{
+    const id='e'+(i+1),depts=dp.split(','),clubs=cl?cl.split(','):[],team=tm?tm.split(','):[],slug=low(title).replace(/[^a-z0-9]+/g,'-').slice(0,28).replace(/-$/,'');
+    if(title==='Technical Symposium')team.push('f2');
+    const hod=FAC.find(f=>f.hod&&f.dept===depts[0]);
+    const e={id,title,from,to,cat,depts,host:depts[0],clubs,venue,state:'approved',by:hod.id,lead:team[0]||null,team:team.slice(1),docs:[],log:[]};
+    const T={C:['circular',[`${title} will be held on ${range(e)} at ${venue}. It is organised by ${list(depts)}${clubs.length?' with '+list(clubs):''}.`,`Students should register with their class advisor before the event.`]],
+      R:['report',(rep||'').split('|')],A:['attendance',[`${n} participants attended ${title}. Signed attendance sheets are included by department.`]],
+      P:['profile',[`Resource person: ${guest}. Invited for ${title}.`]]};
+    const ago=(s,k)=>{const o=plus(s,-k);return o>TODAY?plus(TODAY,-4):o};
+    for(const k of dc){const[type,text]=T[k];e.docs.push({id:id+k,type,name:`${slug}-${type}.pdf`,by:fac(team[0]).name,on:k==='C'?ago(from,12):k==='P'?ago(from,9):to,text})}
+    e.log.push({on:ago(from,30),what:'Event added and approved',by:hod.name});
+    if(team[0])e.log.push({on:ago(from,28),what:'In-charge set to '+fac(team[0]).name,by:hod.name});
+    return e});
+  const ask=(id,title,from,to,depts,clubs,by,on,x)=>events.push({id,title,from,to,cat:'',depts,host:'CSE',clubs,venue:'',state:'pending',by,lead:null,team:[],docs:[],log:[{on,what:'Event added',by:fac(by).name}],...x});
+  ask('p1','Git and GitHub Basics','2027-01-29','2027-01-29',['CSE','IT'],['Coding Club'],'f3','2026-12-20');
+  ask('p2','Open Source Contribution Day','2027-02-20','2027-02-20',['CSE'],['Coding Club','Innovation Cell'],'f2','2026-12-21');
+  ask('p3','Weekend Coding Marathon','2027-02-13','2027-02-14',['CSE','AI&DS'],['Coding Club'],'f2','2026-12-14',{state:'returned',reason:'This clashes with the second internal assessment. Please pick a date after 20 February.'});
+  return{events,user:null,next:100,chats:{},depts:Object.keys(DEPTS),clubs:['Coding Club','Robotics Club','Innovation Cell','Fine Arts Club','NSS','Sports Club']};
+}
+/* ---------- state ---------- */
+const KEY='kiot-event-tracker-v2';let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S?.events)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const blank=()=>({q:'',year:String(ay(TODAY)),dept:'',club:'',fac:'',cat:'',files:'',sort:'date'});
+let F=blank(),opened=false,cal={m:TODAY.slice(0,7),all:false},pending=null,back=null,att=null;
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const ev=id=>S.events.find(e=>e.id===id),me=()=>fac(S.user);
+const has=(e,t)=>e.docs.some(d=>d.type===t),past=e=>e.to<TODAY;
+const needs=e=>['circular',...(NOGUEST.includes(e.cat)?[]:['profile']),'attendance','report'];
+const due=(e,t)=>e.state==='approved'&&(t==='circular'?e.from<=TODAY:past(e));
+const missing=e=>needs(e).filter(t=>!has(e,t)&&due(e,t));
+/* who can do what */
+const isHod=e=>me().hod&&e.host===me().dept;
+const onTeam=e=>e.lead===S.user||e.team.includes(S.user);
+const live=e=>e.state==='approved';
+const canFiles=e=>live(e)&&(isHod(e)||onTeam(e));
+const canEdit=e=>isHod(e)||(live(e)?e.lead===S.user:e.by===S.user);
+const canLead=e=>live(e)&&isHod(e),canMembers=e=>live(e)&&(isHod(e)||e.lead===S.user);
+const canDelete=e=>isHod(e)||!live(e)&&e.by===S.user;
+const mine=e=>live(e)&&(me().hod?e.host===me().dept||e.depts.includes(me().dept):onTeam(e));
+const canSee=e=>live(e)||e.by===S.user||isHod(e);
+const queue=()=>S.events.filter(e=>me().hod?isHod(e)&&(e.state==='pending'||live(e)&&!e.lead&&!past(e)):!live(e)&&e.by===S.user).sort((a,b)=>(a.state==='approved')-(b.state==='approved')||a.from.localeCompare(b.from));
+const count=id=>S.events.filter(e=>live(e)&&ay(e.from)===ay(TODAY)&&(e.lead===id||e.team.includes(id))).length;
+const log=(e,what,ai)=>e.log.push({on:TODAY,what,by:me().name+(ai?', approved in the assistant':'')});
+const hodOf=d=>FAC.find(f=>f.hod&&f.dept===d);
+function toast(t){const b=$('#toast');b.textContent=t;try{b.hidePopover()}catch{}b.showPopover?.();clearTimeout(toast.t);toast.t=setTimeout(()=>{try{b.hidePopover()}catch{}},3200)}
+
+/* ---------- pieces ---------- */
+const day=e=>{const a=D(e.from),b=D(e.to),one=e.from===e.to||a.getMonth()!==b.getMonth();
+  return `<div class="day"><b>${a.getDate()}${one?'':'–'+b.getDate()}</b><span class="small">${M[a.getMonth()]} ${a.getFullYear()}</span></div>`};
+const mark=(e,t)=>{const c=has(e,t)?'':due(e,t)?'miss':'later',w=has(e,t)?'added':due(e,t)?'missing':'not due yet';
+  return `<span class="${c}" role="img" title="${TYPES[t][1]}: ${w}" aria-label="${TYPES[t][1]}: ${w}">${TYPES[t][0]}</span>`};
+const opts=(a,v,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>{const[k,l]=Array.isArray(x)?x:[x,x];return`<option value="${h(k)}"${k===v?' selected':''}>${h(l)}</option>`}).join('');
+const withWho=e=>h([...e.depts,...e.clubs].join(', '));
+const row=e=>`<article class="ev">${day(e)}<div><button class="tt" data-act="ev" data-id="${e.id}">${h(e.title)}</button><div class="small">${withWho(e)}</div></div>
+  <div class="ic">${e.lead?`${h(fac(e.lead).name)}<br><span class="small">${e.lead===S.user?'You are the in-charge':e.team.includes(S.user)?'You are on the team':e.team.length?`and ${e.team.length} team member${e.team.length>1?'s':''}`:'In-charge'}</span>`:'<span class="warn">No in-charge yet</span>'}</div><div class="fl"><div class="marks">${needs(e).map(t=>mark(e,t)).join('')}</div></div></article>`;
+const kind=e=>!live(e)?'k-wait':missing(e).length?'k-todo':past(e)?'k-done':'k-next';
+
+/* ---------- sign in ---------- */
+function viewLogin(){
+  app.style.display='block';app.innerHTML=`<div class="login"><div><h1>KIOT Event Tracker</h1><p>Sign in to see your events. This prototype has no passwords. Pick a sample account.</p>
+  <ul><li><button data-act="signin" data-id="f2">Karthik Subramani <span>Faculty, CSE</span></button></li><li><button data-act="signin" data-id="f1">Dr. Meena Raghavan <span>HOD, CSE</span></button></li></ul>
+  <label for="lu">Sign in as someone else</label><div class="r"><select id="lu">${opts(FAC.map(f=>[f.id,`${f.name}, ${f.hod?'HOD':'Faculty'}, ${f.dept}`]),'f3')}</select><button class="btn" data-act="signin">Sign in</button></div></div></div>`;
+}
+/* ---------- home ---------- */
+const hay=e=>low([e.title,e.cat,e.venue,...e.depts,...e.depts.map(d=>DEPTS[d]||''),...e.clubs,e.lead&&fac(e.lead).name,...e.team.map(i=>fac(i).name),...e.docs.map(d=>d.name)].join(' '));
+function results(){const w=low(F.q).split(/\s+/).filter(Boolean);
+  return S.events.filter(e=>mine(e)&&(!F.year||ay(e.from)===+F.year)&&(!F.dept||e.depts.includes(F.dept))&&(!F.club||e.clubs.includes(F.club))&&(!F.fac||e.lead===F.fac||e.team.includes(F.fac))&&(!F.cat||e.cat===F.cat)&&(!F.files||(F.files==='missing')===missing(e).length>0)&&w.every(x=>hay(e).includes(x)))}
+const years=()=>[...new Set(S.events.map(e=>ay(e.from)).concat(ay(TODAY)))].sort((a,b)=>b-a).map(y=>[String(y),ayName(y)]);
+function shell(){
+  const v=location.hash==='#calendar'?'calendar':'events',m=me();app.style.display='';
+  app.innerHTML=`<div><header><div class="top pad"><b class="brand">KIOT Event Tracker</b><nav aria-label="Main">${[['events','Events'],['calendar','Calendar']].map(([k,l])=>`<a href="#${k}"${v===k?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
+   <div class="who"><span>${h(m.name)}<br><span>${m.hod?'HOD':'Faculty'}, ${h(m.dept)}</span></span><button class="lnk" data-act="signout">Sign out</button></div></div></header><main id="main"></main>
+   <footer class="pad small"><span>Prototype with sample data. Today is fixed at 22 December 2026. The assistant is simulated.</span><button class="lnk" data-act="reset">Reset sample data</button></footer></div>
+   <dialog id="chat" aria-labelledby="chh"></dialog><button class="btn gold fab" data-act="chat">Assistant</button>`;
+  v==='calendar'?viewCalendar():viewHome();viewChat();dock();
+}
+function viewHome(){
+  const m=me(),q=queue(),need=S.events.filter(e=>mine(e)&&missing(e).length).length,ap=q.filter(e=>e.state==='pending').length;
+  $('#main').innerHTML=`<div class="hero pad"><div class="row"><div><h1>${m.hod?h(m.dept)+' events':'Your events'}</h1><p>${need?`${need} past event${need===1?' is':'s are'} missing files.`:'No files are missing.'}</p></div><button class="btn gold" data-act="add">Add event</button></div></div>
+  ${q.length?`<section class="queue pad"><h2>${m.hod?`Needs your action (${q.length})`:`Sent to your HOD (${q.length})`}</h2>${q.map(e=>`<div class="q">${day(e)}<div><button class="tt" data-act="ev" data-id="${e.id}">${h(e.title)}</button><div class="small">${withWho(e)}</div>
+   <div>${m.hod?live(e)?'Approved. No in-charge yet.':`Added by ${h(fac(e.by).name)}. Waiting for approval.`:e.state==='returned'?`<span class="warn">Sent back:</span> ${h(e.reason)}`:'Waiting for approval'}</div></div>
+   ${m.hod?live(e)?`<button class="btn" data-act="team" data-id="${e.id}">Allocate in-charge</button>`:`<button class="btn main" data-act="review" data-id="${e.id}">Review</button>`:e.state==='returned'?`<button class="btn" data-act="edit" data-id="${e.id}">Edit and resend</button>`:''}</div>`).join('')}</section>`:''}
+  <form class="tools pad${opened?' open':''}" id="find" role="search"><div class="a"><input id="fq" type="search" aria-label="Search events" placeholder="Search title, faculty, file name" value="${h(F.q)}">
+    <button type="button" class="btn ftog" data-act="filters" aria-expanded="${opened}">Filters</button>
+    <div class="so"><select id="fsort" aria-label="Sort by">${opts([['date','Sort: nearest date'],['title','Sort: title, A to Z'],['files','Sort: most files missing']],F.sort)}</select></div></div>
+   <div class="b"><select id="fyear" aria-label="Academic year">${opts(years(),F.year,'All years')}</select><select id="ffac" aria-label="Faculty">${opts(FAC.map(f=>[f.id,f.name]),F.fac,'All faculty')}</select><select id="fdept" aria-label="Department">${opts(S.depts,F.dept,'All depts')}</select><select id="fclub" aria-label="Club">${opts(S.clubs,F.club,'All clubs')}</select><select id="fcat" aria-label="Category">${opts(CATS,F.cat,'All categories')}</select><select id="ffiles" aria-label="Files">${opts([['missing','Files missing'],['ok','Nothing missing']],F.files,'All files')}</select></div>
+   <div class="c"><span class="small" id="count" role="status"></span><button type="button" class="lnk" data-act="clear" id="clear">Clear filters</button></div></form><div class="pad" id="list"></div>`;
+  drawList();
+}
+function drawList(){
+  const r=results(),by={title:(a,b)=>a.title.localeCompare(b.title),files:(a,b)=>missing(b).length-missing(a).length}[F.sort];
+  const up=r.filter(e=>!past(e)).sort(by||((a,b)=>a.from.localeCompare(b.from))),pa=r.filter(past).sort(by||((a,b)=>b.from.localeCompare(a.from)));
+  const base=blank(),n=['year','dept','club','fac','cat','files'].filter(k=>F[k]!==base[k]).length;
+  $('#count').textContent=`${r.length} event${r.length===1?'':'s'}${F.year?' in '+ayName(+F.year):''}`;$('#clear').hidden=!n&&!F.q;$('.ftog').textContent=n?`Filters (${n})`:'Filters';
+  for(const s of document.querySelectorAll('.tools .b select'))s.classList.toggle('on',s.value!=='');
+  const g=(t,a,none)=>`<div class="grp"><h2>${t}</h2><span class="small">${a.length}</span></div>${a.map(row).join('')||`<p class="none">${none}</p>`}`,f=n||F.q;
+  $('#list').innerHTML=g('Upcoming',up,f?'No upcoming events match these filters.':me().hod?'No upcoming events. Add one to get started.':'You have no upcoming events. Events appear here once your HOD allocates you.')+g('Past',pa,f?'No past events match these filters.':'No past events this academic year.')+'<p class="small" style="margin-top:14px">File marks: C circular, P resource person profile, A attendance, R report.</p>';
+}
+/* ---------- calendar ---------- */
+function viewCalendar(){
+  const inCal=S.events.filter(e=>canSee(e)&&e.state!=='returned'&&(cal.all||mine(e)||!live(e))),[y,m]=cal.m.split('-').map(Number),a=ay(cal.m+'-01');
+  const ms=[...Array(12)].map((_,i)=>iso(new Date(a,6+i,1)).slice(0,7)),first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,days=new Date(y,m,0).getDate(),cells=Math.ceil((lead+days)/7)*7;
+  const inM=inCal.filter(e=>e.from.slice(0,7)<=cal.m&&e.to.slice(0,7)>=cal.m).sort((p,q)=>p.from.localeCompare(q.from));
+  let g='';for(let i=0;i<cells;i++){const d=iso(new Date(y,m-1,1-lead+i)),out=d.slice(0,7)!==cal.m;
+    g+=`<div class="cell${out?' out':''}${d===TODAY?' now':''}"><time datetime="${d}">${+d.slice(8)}</time>${inCal.filter(e=>e.from<=d&&e.to>=d).sort((p,q)=>p.from.localeCompare(q.from)).map(e=>{const s=e.from===d||i%7===0;return`<button class="pill ${kind(e)}${e.from<d?' cont':''}${e.to>d?' go':''}" data-act="ev" data-id="${e.id}"${s?'':' tabindex="-1"'} aria-label="${h(e.title)}, ${range(e)}">${s?h(e.title):'&nbsp;'}</button>`}).join('')}</div>`}
+  $('#main').innerHTML=`<div class="hero cal pad"><div class="row"><h1>Calendar, ${ayName(a)}</h1><div class="sw" role="group" aria-label="Whose events"><button data-act="scope" data-k="" aria-pressed="${!cal.all}">${me().hod?'My department':'My events'}</button><button data-act="scope" data-k="1" aria-pressed="${cal.all}">All departments</button></div></div>
+   <div class="year" role="group" aria-label="Month">${ms.map(k=>{const es=inCal.filter(e=>e.from.slice(0,7)===k),l=M[k.slice(5)-1];return`<button data-act="month" data-m="${k}" aria-pressed="${k===cal.m}" aria-label="${l} ${k.slice(0,4)}, ${es.length} events">${es.slice(0,5).map(e=>`<i class="${kind(e)}"></i>`).join('')}<span>${l}</span></button>`}).join('')}</div></div>
+  <div class="pad"><div class="cbar"><h2>${MONTHS[m-1]} ${y}</h2><button class="btn" data-act="step" data-k="-1">Previous</button><button class="btn" data-act="month" data-m="${TODAY.slice(0,7)}">Today</button><button class="btn" data-act="step" data-k="1">Next</button></div>
+   <div class="month">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dow">${d}</div>`).join('')}${g}</div>
+   <div class="key"><span><i class="k-next"></i>Upcoming</span><span><i class="k-done"></i>Past, files complete</span><span><i class="k-todo"></i>Files missing</span><span><i class="k-wait"></i>Waiting for approval</span></div>
+   <div class="agenda">${inM.map(row).join('')||'<p class="none">No events this month.</p>'}</div></div>`;
+}
+/* ---------- event details ---------- */
+const show=html=>{dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;dlg.querySelector('[autofocus]')?.focus()};
+function details(id){
+  const e=ev(id);if(!e)return dlg.close();back=null;const f=canFiles(e),ts=live(e)?[...needs(e),...(needs(e).includes('profile')?[]:['profile']),'other']:[];
+  const state=e.state==='pending'?'Waiting for approval':e.state==='returned'?'Sent back':past(e)?'Completed':e.from<=TODAY?'On now':'Upcoming',b=(c,a,t)=>`<button class="btn ${c}" data-act="${a}" data-id="${id}">${t}</button>`;
+  const acts=(isHod(e)&&e.state==='pending'?b('gold','review','Approve or send back'):'')+(canMembers(e)?b(canLead(e)&&!e.lead||e.lead===S.user&&!e.team.length&&!past(e)?'gold':'','team',canLead(e)?e.lead?'Change team':'Allocate in-charge':'Choose team members'):'')+(canEdit(e)?b('','edit',e.state==='returned'?'Edit and resend':'Edit'):'')+(canDelete(e)?b('','delete',isHod(e)?'Delete':'Withdraw'):'');
+  show(`<div class="dh"><div class="t"><h1 id="dt">${h(e.title)}</h1><button class="btn" data-act="close" autofocus>Close</button></div><p>${range(e)}. ${state}.</p>${acts?`<div class="acts">${acts}</div>`:''}</div>
+  ${e.state==='returned'?`<p class="note"><b>Sent back by the HOD:</b> ${h(e.reason)}</p>`:e.state==='pending'?`<p class="note">Added by ${h(fac(e.by).name)}. ${h(hodOf(e.host).name)}, HOD of ${h(e.host)}, approves it and allocates the in-charge.</p>`:''}
+  <div class="two">${ts.length?`<section><h2>Files</h2>${ts.map(t=>{const ds=e.docs.filter(d=>d.type===t),req=needs(e).includes(t);
+    return`<div class="doc"><div class="marks">${req||ds.length?mark(e,t):`<span class="later" aria-hidden="true">${TYPES[t][0]}</span>`}</div><div><h3>${TYPES[t][1]}</h3>${ds.map(d=>`<button class="lnk" data-act="open" data-id="${id}" data-doc="${d.id}">${h(d.name)}</button><div class="small">${h(d.by)}, ${fd(d.on)}${f?` <button class="lnk" data-act="undoc" data-id="${id}" data-doc="${d.id}" aria-label="Remove ${h(d.name)}">Remove</button>`:''}</div>`).join('')||`<p class="${req&&due(e,t)?'warn':'small'}">${!req?'Optional':due(e,t)?'Missing':t==='circular'?'Needed before the event':'Needed after the event'}</p>`}</div>
+    ${f?`<button class="btn" data-act="upload" data-id="${id}" data-type="${t}" aria-label="Add file: ${TYPES[t][1]}">Add</button>`:'<span></span>'}</div>`}).join('')}</section>`:''}
+  <section><section><h2>Faculty team</h2>${e.lead?[e.lead,...e.team].map((x,i)=>`<div class="person">${h(fac(x).name)}, ${h(fac(x).dept)}<br><span class="small">${i?'Team member':'In-charge'}</span></div>`).join(''):'<p class="warn">No in-charge yet</p>'}</section>
+   <section><h2>Details</h2><dl class="facts"><dt>Departments</dt><dd>${e.depts.map(h).join(', ')}</dd><dt>Clubs</dt><dd>${e.clubs.map(h).join(', ')||'None'}</dd><dt>Category</dt><dd>${h(e.cat)||'Not set'}</dd><dt>Venue</dt><dd>${h(e.venue)||'Not set'}</dd></dl></section>
+   <section><h2>Activity</h2><ul class="log">${[...e.log].reverse().map(l=>`<li>${h(l.what)}<br><span class="small">${h(l.by)}, ${fd(l.on)}</span></li>`).join('')}</ul></section></section></div>`);
+}
+/* ---------- forms ---------- */
+const chip=(n,x,on)=>`<label><input type="checkbox" name="${n}" value="${h(x)}"${on?' checked':''}>${h(x)}</label>`;
+const multi=(n,t,all,v)=>`<fieldset class="f"><legend>${t}</legend><div class="chips" id="c-${n}">${[...new Set([...all,...v])].map(x=>chip(n,x,v.includes(x))).join('')}</div><div class="new"><input id="n-${n}" data-new="${n}" aria-label="New ${t==='Clubs'?'club':'department'}" placeholder="${t==='Clubs'?'New club':'New department'}"><button type="button" class="btn" data-act="addopt" data-k="${n}">Add to list</button></div>${n==='depts'?'<p class="err" id="derr">Error: choose at least one department.</p>':''}</fieldset>`;
+function eventForm(e,then){
+  const n=!e?.id;back=e?.id||null;e={title:'',from:'',to:'',depts:[me().dept],clubs:[],cat:'',venue:'',...e};pending=then||null;
+  show(`<form class="dl" id="eform" data-id="${e.id||''}" novalidate><h1 id="dt">${n?'Add event':'Edit event'}</h1>
+  <div class="f"><label for="t">Title</label><input id="t" name="title" required autofocus value="${h(e.title)}"><p class="err">Error: enter a title.</p></div>
+  <div class="g2"><div class="f"><label for="a">Start date</label><input id="a" name="from" type="date" required value="${e.from}"><p class="err">Error: choose a start date.</p></div>
+  <div class="f"><label for="b">End date, if longer</label><input id="b" name="to" type="date" value="${e.to===e.from?'':e.to}"><p class="err" id="berr">Error: the end date is before the start date.</p></div></div>
+  ${multi('depts','Departments',S.depts,e.depts)}${multi('clubs','Clubs',S.clubs,e.clubs)}
+  ${n?'':`<div class="g2"><div class="f"><label for="c">Category</label><select id="c" name="cat">${opts(CATS,e.cat,'Not set')}</select></div><div class="f"><label for="v">Venue</label><input id="v" name="venue" value="${h(e.venue)}"></div></div>`}
+  ${n&&!me().hod?`<p class="small f">${h(hodOf(me().dept).name)}, your HOD, will approve this and allocate the in-charge.</p>`:''}
+  <div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">${n?me().hod?'Add event':'Send for approval':e.state==='returned'?'Resend for approval':'Save changes'}</button></div></form>`);
+}
+function addOpt(n){const i=$('#n-'+n),v=i.value.trim().replace(/\s+/g,' ');if(!v)return i.focus();const c=$('#c-'+n),x=[...c.querySelectorAll('input')].find(y=>low(y.value)===low(v));
+  if(x)x.checked=true;else c.insertAdjacentHTML('beforeend',chip(n,v,true));i.value='';i.focus();if(n==='depts')$('#derr').classList.remove('on')}
+function teamForm(id,review){
+  const e=ev(id),full=isHod(e);back=id;
+  const tr=f=>`<tr><td>${h(f.name)}<br><span class="small">${h(f.dept)}, ${count(f.id)} event${count(f.id)===1?'':'s'} this year${review&&f.id===e.by?', added this event':''}</span></td>${full?`<td><label><input type="radio" name="lead" value="${f.id}"${e.lead===f.id?' checked':''} aria-label="${h(f.name)} as in-charge"></label></td>`:''}<td><label><input type="checkbox" name="team" value="${f.id}"${e.team.includes(f.id)?' checked':''} aria-label="${h(f.name)} as team member"></label></td></tr>`;
+  const head=`<thead><tr><th>Faculty</th>${full?'<th>In-charge</th>':''}<th>Member</th></tr></thead>`,ok=f=>full||f.id!==e.lead,a=FAC.filter(f=>ok(f)&&(e.depts.includes(f.dept)||f.dept===e.host)),b=FAC.filter(f=>ok(f)&&!a.includes(f));
+  show(`<form class="dl" id="tform" data-id="${id}"${review?' data-review="1"':''}><h1 id="dt">${review?'Review event':full?'Faculty team':'Team members'}</h1><p style="margin:-6px 0 14px"><b>${h(e.title)}</b><br><span class="small">${range(e)}. ${withWho(e)}</span></p>${review?'<h2 style="margin-bottom:4px">Allocate faculty</h2>':''}
+  <table class="pick">${head}<tbody>${a.map(tr).join('')}</tbody></table><details${b.some(f=>f.id===e.lead||e.team.includes(f.id))?' open':''} style="margin-block:12px"><summary>Faculty from other departments</summary><table class="pick">${head}<tbody>${b.map(tr).join('')}</tbody></table></details>
+  <p class="err" id="lerr">Error: choose one in-charge.</p><div class="foot">${review?`<button type="button" class="btn bad" data-act="return" data-id="${id}">Send back</button><button class="btn" name="go" value="later">Approve, allocate later</button><button class="btn main">Approve and allocate</button>`:'<button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Save team</button>'}</div></form>`);
+}
+function returnForm(id){back=id;show(`<form class="dl" id="rform" data-id="${id}" novalidate><h1 id="dt">Send back</h1><div class="f"><label for="rr">What should ${h(fac(ev(id).by).name)} change?</label><input id="rr" name="reason" required autofocus><p class="err">Error: enter what needs to change.</p></div><div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Send back</button></div></form>`)}
+function uploadForm(id,type){back=id;
+  show(`<form class="dl" id="uform" data-id="${id}" novalidate><h1 id="dt">Add file</h1><div class="f"><label for="ut">Type</label><select id="ut" name="type">${opts(Object.entries(TYPES).map(([k,v])=>[k,v[1]]),type)}</select></div>
+  <div class="f"><label for="uf">File</label><input id="uf" type="file" multiple required><p class="err">Error: choose a file.</p><p class="small" style="margin-top:8px">The prototype keeps the file name only. Nothing is uploaded.</p></div>
+  <div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Add file</button></div></form>`)}
+function openDoc(id,did,hit){
+  const e=ev(id),d=e?.docs.find(x=>x.id===did);if(!d)return toast('That file has been removed');back=id;
+  show(`<div class="dl sheet"><h1 id="dt">${TYPES[d.type][1]}</h1><p class="small">${h(d.name)}, ${h(e.title)}</p>${d.text?d.text.map((p,i)=>`<p>${i===hit?`<mark>${h(p)}</mark>`:h(p)}</p>`).join(''):'<p>The prototype has no preview for files you add.</p>'}<div class="foot"><button class="btn" data-act="cancel">Open event</button><button class="btn main" data-act="close" autofocus>Close</button></div></div>`)}
+function confirmBox(title,text,label,fn,id){back=id||null;pending=fn;show(`<div class="dl"><h1 id="dt">${h(title)}</h1><p>${h(text)}</p><div class="foot" style="margin-top:20px"><button class="btn" data-act="cancel" autofocus>Cancel</button><button class="btn bad" data-act="yes">${h(label)}</button></div></div>`)}
+const goBack=()=>{pending=null;if(back&&ev(back))details(back);else dlg.close()};
+
+/* ---------- assistant: a stand-in for retrieval and tool calls ---------- */
+const STOP=new Set('a an the of on in for to and or is are was were did do does what which who how many much when where why with from at by it its this that about there any all me my i we you please tell show give list event events workshop session programme program college say said participants students student people held happened did'.split(' '));
+const stem=w=>w.replace(/(ings?|ed|es|s)$/,m=>w.length-m.length>3?'':m);
+const toks=s=>(s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!STOP.has(w)).map(stem);
+const same=(a,b)=>a===b||a.length>4&&b.length>4&&(a.startsWith(b)||b.startsWith(a));
+function findEvent(q){
+  const w=toks(q),all=S.events.map(e=>toks(e.title));let best=null,bs=0;
+  S.events.forEach((e,i)=>{let s=0;for(const t of all[i])if(w.some(x=>same(x,t)))s+=1/all.filter(a=>a.some(y=>same(y,t))).length;if(s>bs){bs=s;best=e}});
+  return bs>=.5?best:null}
+const findFac=q=>FAC.filter(f=>low(f.name.replace('Dr. ','')).split(' ').some(x=>x.length>3&&new RegExp('\\b'+x+'\\b').test(low(q))));
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const findDepts=q=>S.depts.filter(d=>d==='IT'?/\bIT\b/.test(q)||/information technology/i.test(q):new RegExp('(^|[^a-z&])'+esc(low(d))+'($|[^a-z&])').test(low(q))||DEPTS[d]&&low(q).includes(low(DEPTS[d])));
+const findCat=q=>CATS.find(c=>low(q).includes(low(c)));
+function findDate(q){
+  const mm='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';let a,b,m;
+  let r=q.match(new RegExp('(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*(?:to|and|-|–)\\s*(\\d{1,2})(?:st|nd|rd|th)?)?\\s+'+mm,'i'));
+  if(r)[,a,b,m]=r;else if(r=q.match(new RegExp(mm+'\\s+(\\d{1,2})\\b','i')))[,m,a]=r;else return null;
+  const k=M.findIndex(x=>x.toLowerCase()===m.slice(0,3).toLowerCase())+1,y=q.match(/\b(20\d\d)\b/)?.[1]||(k>=7?2026:2027),iso=n=>`${y}-${String(k).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
+  const ok=s=>{const d=D(s);return d.getMonth()+1===k};const from=iso(+a),to=b&&+b>+a?iso(+b):from;return ok(from)&&ok(to)?{from,to}:null}
+const typeOf=s=>{s=low(s);return/circular|notice/.test(s)?'circular':/report/.test(s)?'report':/attend/.test(s)?'attendance':/profile|resource|speaker|\bcv\b|resume/.test(s)?'profile':null};
+const say=(...t)=>({who:'ai',text:t.map(x=>({t:x}))});
+const no=(what,who)=>say(`You can’t ${what}. ${who} can do that.`);
+function answer(q,file){
+  const l=low(q),e=findEvent(q),fs=findFac(q),dt=findDate(q),dp=findDepts(q),seen=S.events.filter(x=>canSee(x)&&live(x)),pool=/\bmy\b|\bour\b|\bi\b/.test(l)?seen.filter(mine):seen;
+  if(file){const x=e||findEvent(file.replace(/[-_.]/g,' '));if(!x)return say('Which event is this file for? Attach it again with the event name.');if(!canFiles(x))return no('add files to '+x.title,'Its faculty team or HOD');
+    return{...say(`I’ll add this file to ${x.title}. Check the type before you approve.`),prop:{tool:'upload_document',id:x.id,args:{type:typeOf(q)||typeOf(file)||'other',name:file},state:'wait'}}}
+  if(fs.length&&/\b(assign|allocate|add|make|put)\b/.test(l)){if(!e)return say('Which event should I allocate them to?');
+    if(!live(e))return say(`${e.title} hasn’t been approved yet. Approve it first, then allocate faculty.`);if(!canMembers(e))return no('allocate faculty for '+e.title,'Its in-charge or HOD');
+    let lead=e.lead,team=[...e.team];const asMember=!canLead(e)||/member|to the team|as team/.test(l)&&!/in-?\s?charge/.test(l);
+    if(!asMember){if(lead&&lead!==fs[0].id)team.push(lead);lead=fs[0].id;fs.slice(1).forEach(f=>team.push(f.id))}else fs.forEach(f=>team.push(f.id));
+    team=[...new Set(team)].filter(i=>i!==lead);if(!lead)return say(`${e.title} has no in-charge yet. Tell me who that should be first.`);
+    return{...say(`Here is the team change for ${e.title}.`),prop:{tool:'assign_team',id:e.id,args:{lead,team},state:'wait'}}}
+  if(/^(please )?approve\b/.test(l)){if(!e)return say('Which event should I approve?');if(live(e))return say(`${e.title} is already approved.`);if(!isHod(e))return no('approve '+e.title,'The HOD of '+e.host);
+    return{...say(`${fac(e.by).name} added this event. You can allocate the in-charge after approving.`),prop:{tool:'approve_event',id:e.id,args:{},state:'wait'}}}
+  if(/^(please )?(add|create|schedule|plan)\b/.test(l)){
+    let t=q.match(/["“](.+?)["”]/)?.[1]||q.match(/(?:called|titled|named)\s+(.+)/i)?.[1]||q.replace(/^(please )?(add|create|schedule|plan)\s+(an?\s+|the\s+)?(new\s+)?(event\s*)?/i,'');
+    t=t.split(/\s+(?:on|from)\s+(?=\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\s+(?:for|by|with)\s+(?:the\s+)?(?=cse|it\b|ai&ds|ece|eee|mech|civil|s&h|coding|robotics club|innovation|fine arts|nss|sports)|,/i)[0].trim().replace(/[.?]$/,'');
+    const args={title:t?t[0].toUpperCase()+t.slice(1):'',from:dt?.from||'',to:dt?.to||'',depts:dp.length?dp:[me().dept],clubs:S.clubs.filter(c=>l.includes(low(c)))};
+    const gaps=[!args.title&&'title',!args.from&&'date'].filter(Boolean);
+    return{...say(gaps.length?`I still need the ${list(gaps)}. Choose “Edit first” to fill that in.`:me().hod?'Here is the event I’ll add.':'Here is the event. If you approve, I’ll send it to your HOD.'),prop:{tool:'create_event',args,gaps,state:'wait'}}}
+  if(/\b(postpone|reschedule|move|shift|prepone|change|set|update)\b/.test(l)){if(!e)return say('Which event should I change? Use a few words from its title.');if(!canEdit(e))return no('change '+e.title,'Its in-charge or HOD');
+    const v=/venue/.test(l)&&q.match(/\bto\s+(?:the\s+)?(.+?)[.?]?$/i)?.[1];if(v)return{...say(`Here is the change to ${e.title}.`),prop:{tool:'update_event',id:e.id,args:{venue:v},state:'wait'}};
+    if(!dt)return say(`What should the new date or venue be for ${e.title}?`);
+    if(dt.from===dt.to&&e.from!==e.to)dt.to=plus(dt.from,Math.round((D(e.to)-D(e.from))/864e5));
+    const clash=seen.filter(x=>x!==e&&x.from<=dt.to&&x.to>=dt.from);
+    return{...say(`Here is the date change for ${e.title}. ${clash.length?`${list(clash.map(x=>x.title))} is on at the same time.`:'No other event is on that date.'}`),prop:{tool:'update_event',id:e.id,args:dt,state:'wait'}}}
+  if(/\b(delete|remove|cancel|withdraw)\b/.test(l)){if(!e)return say('Which event should I delete? Use a few words from its title.');if(!canDelete(e))return no('delete '+e.title,'The HOD of '+e.host);
+    return{...say(`This removes ${e.title} and its ${e.docs.length} file${e.docs.length===1?'':'s'}.`),prop:{tool:'delete_event',id:e.id,args:{},state:'wait'}}}
+  if(/approval|approve|waiting|need.*(in.?charge|allocat)/.test(l)){const r=queue();return{...say(r.length?me().hod?`${r.length} event${r.length===1?' needs':'s need'} your action.`:`${r.length} of your events ${r.length===1?'is':'are'} with your HOD.`:'Nothing is waiting.'),hits:r.map(x=>[x.id,live(x)?'No in-charge yet':x.state==='returned'?'Sent back':'Waiting for approval'])}}
+  if(/missing|pending|not (been )?(added|uploaded|submitted)|incomplete/.test(l)){const t=typeOf(q),r=pool.filter(x=>(t?missing(x).includes(t):missing(x).length)&&(!dp.length||x.depts.some(d=>dp.includes(d))));
+    return{...say(r.length?`${r.length} event${r.length===1?' is':'s are'} missing ${t?'the '+low(TYPES[t][1]):'files'}.`:'Nothing is missing. Every file that is due has been added.'),hits:r.map(x=>[x.id,'Missing '+list(missing(x).map(y=>low(TYPES[y][1])))+(x.lead?'. '+fac(x.lead).name:'')])}}
+  if(e&&/in.?charge|coordinat|who (is|are) (handling|running|organi)|faculty|team/.test(l))return{...say(e.lead?`${fac(e.lead).name} is the in-charge${e.team.length?`, with ${list(e.team.map(i=>fac(i).name))} on the team`:''}.`:'No in-charge has been allocated yet.'),hits:[[e.id,range(e)]]};
+  if(/least|fewest|free|workload/.test(l)&&/who|faculty/.test(l)){const r=FAC.filter(f=>dp.length?dp.includes(f.dept):f.dept===me().dept).sort((a,b)=>count(a.id)-count(b.id));return say(`${r[0].name} has the fewest events this year, with ${count(r[0].id)}. ${r.slice(1,4).map(f=>`${f.name} has ${count(f.id)}`).join(', ')}.`)}
+  const mo=MONTHS.findIndex((m,i)=>new RegExp('\\b('+low(m)+'|'+low(M[i])+')\\b').test(l)&&!(i===4&&/\bmay i\b/.test(l))),ct=findCat(q),cb=S.clubs.find(c=>l.includes(low(c))),st=/upcoming|coming up|next|planned/.test(l)?'up':/completed|conducted|finished|so far|\bdid\b/.test(l)?'past':'',own=pool!==seen;
+  if(/how many|which|list|show|upcoming|coming up|next|what (events|workshops)|any /.test(l)&&(dp.length||ct||cb||mo>=0||st||own||fs.length)&&!(e&&(/attend|came|participa/.test(l)||!ct&&!st))){
+    const r=pool.filter(x=>(!dp.length||x.depts.some(d=>dp.includes(d)))&&(!ct||x.cat===ct)&&(!cb||x.clubs.includes(cb))&&(!fs.length||fs.some(f=>x.lead===f.id||x.team.includes(f.id)))&&(mo<0||+x.from.slice(5,7)===mo+1)&&(!st||past(x)===(st==='past'))).sort((a,b)=>a.from.localeCompare(b.from));
+    return{...say(r.length?`I found ${r.length} event${r.length===1?'':'s'}.`:'No events match that.'),hits:r.map(x=>[x.id,range(x)+', '+x.depts.join(', ')])}}
+  // passage search over every document
+  const w=[...new Set(toks(q))],P=pool.flatMap(x=>x.docs.flatMap(d=>(d.text||[]).map((t,i)=>({x,d,i,t,k:toks(t)}))));
+  const ty=/\b(say|said|think)\b|feedback|suggest|rating|recommend|won|prize|cost|budget|spen/.test(l)?'report':/how many.*(attend|came|participat)|attendance/.test(l)?'attendance':/resource person|speaker|guest|who (gave|spoke)/.test(l)?'profile':null;
+  if(e&&ty&&!has(e,ty))return{...say(`${e.title} has no ${low(TYPES[ty][1])} on file, so I can’t answer that yet.`),hits:[[e.id,range(e)]]};
+  if(/say|said|think|opinion/.test(l))w.push('feedback');if(/cost|spen|spent/.test(l))w.push('expenditure');if(/win|winner|won/.test(l))w.push('won','prize');if(/speaker|spoke|gave/.test(l))w.push('resource','person');
+  const df=t=>P.filter(p=>p.k.some(y=>same(y,t))).length||1;
+  let r=P.map(p=>({...p,s:w.reduce((s,t)=>s+(p.k.some(y=>same(y,t))?Math.log(1+P.length/df(t)):0),0)+(ty===p.d.type&&(!e||e===p.x)?2:0)})).filter(p=>(!e||p.x===e&&(!ty||p.d.type===ty))&&p.s>2.4).sort((a,b)=>b.s-a.s);
+  r=r.filter(p=>p.s>=r[0].s*.62).slice(0,e?2:3);
+  if(!r.length)return{...say(e?`${e.title} has no file that answers that yet.`:'I couldn’t find that in the events or their files, so I won’t guess. Try naming an event, department or topic.'),hits:e?[[e.id,range(e)]]:null};
+  return{who:'ai',text:r.map((p,i)=>({t:(e?'':p.x.title+': ')+p.t,c:i})),src:r.map(p=>({id:p.x.id,doc:p.d.id,hit:p.i,label:`${TYPES[p.d.type][1]}, ${p.x.title}`}))};
+}
+const TOOL={create_event:'Add event',approve_event:'Approve event',update_event:'Change event',delete_event:'Delete event',assign_team:'Allocate faculty',upload_document:'Add file'};
+function propHTML(p,i){
+  const e=p.id&&ev(p.id),a=p.args,rows=[],ch=(k,o,n)=>rows.push([k,(o?`<del>${h(o)}</del>`:'')+h(n)]);
+  if(p.tool==='create_event')[['Title',a.title],['Dates',a.from&&range(a)],['Departments',a.depts.join(', ')],['Clubs',a.clubs.join(', ')||'None']].forEach(([k,v])=>rows.push([k,v?h(v):'<span class="warn">Needed</span>']));
+  else{rows.push(['Event',h(p.title||e?.title)]);const b=p.before||(e&&{date:range(e),venue:e.venue,lead:e.lead&&fac(e.lead).name})||{};
+    if(p.tool==='approve_event')rows.push(['Dates',h(b.date)]);
+    if(p.tool==='update_event')a.venue!=null?ch('Venue',b.venue,a.venue):ch('Date',b.date,range(a));
+    if(p.tool==='assign_team'){const n=fac(a.lead).name;b.lead===n?rows.push(['In-charge',h(n)]):ch('In-charge',b.lead,n);rows.push(['Team',h(list(a.team.map(x=>fac(x).name))||'None')])}
+    if(p.tool==='upload_document'){rows.push(['File',h(a.name)]);rows.push(['Type',p.state==='wait'?`<select data-ptype="${i}" aria-label="File type">${opts(Object.entries(TYPES).map(([k,v])=>[k,v[1]]),a.type)}</select>`:h(TYPES[a.type][1])])}}
+  const del=p.tool==='delete_event';
+  return`<div class="prop ${p.state==='wait'?'':p.state}"><h3>${p.state==='wait'?'Approve this change? ':p.state==='approved'?'Approved: ':'Rejected: '}${TOOL[p.tool]}</h3><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+  ${p.state==='wait'?`<div class="acts"><button class="btn ${del?'bad':'main'}" data-act="approve" data-i="${i}"${p.gaps?.length?' disabled':''}>${del?'Approve and delete':'Approve'}</button>${p.tool==='create_event'?`<button class="btn" data-act="pedit" data-i="${i}">Edit first</button>`:''}<button class="btn" data-act="reject" data-i="${i}">Reject</button></div>`:p.state==='approved'?(p.id&&ev(p.id)?`<button class="btn" data-act="ev" data-id="${p.id}">Open event</button>`:'<p class="small">Done.</p>'):'<p class="small">Nothing was changed.</p>'}
+  <details><summary>Tool call</summary><pre>${h(p.tool)}(${h(JSON.stringify({...(p.id&&p.tool!=='create_event'?{event_id:p.id}:{}),...a},null,2))})</pre></details></div>`;
+}
+const log_=()=>{if(!S.chats[S.user]){const c=S.chats[S.user]=[];if(S.user==='f1'||S.user==='f2')for(const q of S.user==='f1'?['Which events are missing their report?','Assign Divya and Arun to the Agentic AI workshop']:['What did participants say about the cloud foundations bootcamp?','Add a Kubernetes workshop on 5 February with Coding Club']){c.push({who:'me',text:q});c.push(answer(q))}}return S.chats[S.user]};
+function viewChat(){
+  const c=log_(),m=me(),t=m.hod?['What needs my approval?','Who has the fewest events in CSE?','Approve Git and GitHub Basics','Who won the hackathon and what did it cost?','Change the venue of the technical symposium to Innovation Lab']:['Which of my events are missing files?','Show my upcoming events','Add Divya to the team for the cloud careers talk','Change the venue of the cloud careers talk to Main Auditorium','How many students attended the robotics workshop?'];
+  const draft=$('#ci')?.value||'';
+  $('#chat').innerHTML=`<div class="ch"><h2 id="chh">Assistant</h2><button class="btn" data-act="chat">Close</button></div><div class="msgs" id="msgs" role="region" tabindex="0" aria-label="Conversation">${c.map((m,i)=>m.who==='me'?`<div class="me">${h(m.text)}${m.file?`<br>File: ${h(m.file)}`:''}</div>`:`<div class="ai">${m.text.map(t=>`<p>${h(t.t)}${t.c!=null?`<button class="cite" data-act="src" data-i="${i}" data-c="${t.c}" aria-label="Source ${t.c+1}">${t.c+1}</button>`:''}</p>`).join('')}
+   ${m.hits?.length?`<ul class="hits">${m.hits.map(([id,t])=>ev(id)?`<li><button class="lnk" data-act="ev" data-id="${id}">${h(ev(id).title)}</button><div class="small">${h(t)}</div></li>`:'').join('')}</ul>`:''}${m.src?`<div class="srcs">${m.src.map((s,k)=>`<button data-act="src" data-i="${i}" data-c="${k}"><b>${k+1}</b> ${h(s.label)}</button>`).join('')}</div>`:''}${m.prop?propHTML(m.prop,i):''}</div>`).join('')||'<p class="small">Ask about any event or its files, or describe a change. Answers show their source. Changes wait for your approval.</p>'}</div>
+  <div class="ask"><div class="try" role="group" aria-label="Suggestions">${t.map(x=>`<button data-act="try">${h(x)}</button>`).join('')}</div><div class="file" ${att?'':'hidden'}><span>File: <b>${h(att)}</b></span><button class="lnk" data-act="unatt">Remove</button></div>
+  <form id="cform"><input type="file" id="cf" class="hide" tabindex="-1" aria-label="Attach a file"><button type="button" class="btn" data-act="attach">Attach</button><textarea id="ci" aria-label="Message" placeholder="Ask or request">${h(draft)}</textarea><button class="btn main">Send</button></form></div>`;
+  $('#msgs').scrollTop=1e6;
+}
+const wide=matchMedia('(min-width:1100px)');
+function dock(){const c=$('#chat');if(!c)return;if(c.open)c.close();if(wide.matches){const f=document.activeElement;c.show();f?.focus?.({preventScroll:true});if(document.activeElement!==f)document.activeElement.blur()}}
+wide.addEventListener('change',dock);
+function send(q){
+  if(!q&&!att)return;const c=log_();c.push({who:'me',text:q||'Add this file',file:att});const a=answer(q||'',att);c.push(a);att=null;save();$('#ci').value='';viewChat();$('#ci').focus({preventScroll:true});
+  $('#live').textContent=a.text.map(t=>t.t).join(' ')+(a.prop?' Waiting for your approval.':'')}
+function approve(i){
+  const p=log_()[i].prop,a=p.args,e=p.id&&ev(p.id);if(p.state!=='wait')return;
+  if(p.tool!=='create_event'){if(!e)return toast('That event no longer exists');if(!{assign_team:canMembers,delete_event:canDelete,approve_event:isHod,upload_document:canFiles,update_event:canEdit}[p.tool](e))return toast('You can’t approve this change');p.title=e.title;p.before={date:range(e),venue:e.venue,lead:e.lead&&fac(e.lead).name}}
+  if(p.tool==='create_event')p.id=addEvent(a,true).id;
+  if(p.tool==='approve_event'){e.state='approved';log(e,'Event approved',true)}
+  if(p.tool==='update_event'){Object.assign(e,a);log(e,a.venue!=null?'Venue changed to '+a.venue:'Date changed to '+range(e),true)}
+  if(p.tool==='assign_team')setTeam(e,a.lead,a.team,true);
+  if(p.tool==='upload_document')addDoc(e,a.type,a.name,true);
+  if(p.tool==='delete_event')S.events=S.events.filter(x=>x!==e);
+  p.state='approved';toast(p.tool==='create_event'&&!me().hod?'Sent to your HOD':'Approved: '+low(TOOL[p.tool]))}
+/* ---------- changes ---------- */
+const learn=o=>{for(const[k,l]of[['depts',S.depts],['clubs',S.clubs]])for(const x of o[k])if(!l.some(y=>low(y)===low(x)))l.push(x)};
+function addEvent(a,ai){learn(a);const e={title:a.title,from:a.from,to:a.to||a.from,depts:a.depts,clubs:a.clubs,cat:'',venue:'',host:me().dept,by:S.user,state:me().hod?'approved':'pending',id:'n'+S.next++,lead:null,team:[],docs:[],log:[]};log(e,'Event added',ai);S.events.push(e);return e}
+function addDoc(e,type,name,ai){e.docs.push({id:'d'+S.next++,type,name,by:me().name,on:TODAY});log(e,`${TYPES[type][1]} added: ${name}`,ai)}
+function setTeam(e,lead,team,ai){const was=e.lead;e.lead=lead;e.team=team;log(e,was!==lead?'In-charge set to '+fac(lead).name:'Team set to '+(list(team.map(x=>fac(x).name))||'no members'),ai)}
+
+/* ---------- events ---------- */
+function draw(){save();if(!me())return viewLogin();const y=scrollY,open=!wide.matches&&$('#chat')?.open;shell();scrollTo(0,y);if(open)$('#chat').showModal()}
+addEventListener('hashchange',()=>{if(dlg.open)dlg.close();draw();scrollTo(0,0)});
+document.addEventListener('click',x=>{
+  const b=x.target.closest('[data-act]');if(!b)return;const{act,id,i,k,m,doc,type,c}=b.dataset,e=id&&ev(id);
+  ({signin:()=>{S.user=id||$('#lu').value;F=blank();cal={m:TODAY.slice(0,7),all:false};draw();scrollTo(0,0)},signout:()=>{S.user=null;att=null;draw()},
+    add:()=>eventForm(),edit:()=>eventForm(e),ev:()=>details(id),team:()=>teamForm(id),review:()=>teamForm(id,true),return:()=>returnForm(id),upload:()=>uploadForm(id,type),open:()=>openDoc(id,doc),
+    close:()=>{back=null;dlg.close()},cancel:goBack,addopt:()=>addOpt(k),
+    month:()=>{cal.m=m;viewCalendar();$(`.year [data-m="${m}"]`).focus({preventScroll:true})},step:()=>{const[y,n]=cal.m.split('-').map(Number);cal.m=iso(new Date(y,n-1+ +k,1)).slice(0,7);viewCalendar();$(`[data-act=step][data-k="${k}"]`).focus()},scope:()=>{cal.all=!!k;viewCalendar();$(`[data-act=scope][data-k="${k}"]`).focus()},
+    clear:()=>{F={...blank(),sort:F.sort};viewHome();$('#fq').focus({preventScroll:true})},filters:()=>{opened=!opened;$('#find').classList.toggle('open',opened);b.setAttribute('aria-expanded',opened)},
+    delete:()=>confirmBox(isHod(e)?'Delete this event?':'Withdraw this event?',`${e.title} and its ${e.docs.length} files will be removed. This can’t be undone.`,isHod(e)?'Delete event':'Withdraw event',()=>{S.events=S.events.filter(y=>y!==e);toast(isHod(e)?'Event deleted':'Event withdrawn')},id),
+    undoc:()=>{const d=e.docs.find(y=>y.id===doc);confirmBox('Remove this file?',d.name+' will be removed from the event.','Remove file',()=>{e.docs=e.docs.filter(y=>y!==d);log(e,'File removed: '+d.name);toast('File removed')},id)},
+    yes:()=>{const f=pending,bk=back;pending=null;f?.();draw();if(bk&&ev(bk))details(bk);else{back=null;dlg.close()}},
+    reset:()=>confirmBox('Reset sample data?','Everything you added or changed in this prototype will be cleared.','Reset',()=>{const u=S.user;S=seed();S.user=u;F=blank();att=null;toast('Sample data restored')}),
+    chat:()=>{const d=$('#chat');if(d.open)d.close();else{d.showModal();$('#msgs').scrollTop=1e6}},
+    try:()=>send(b.textContent),attach:()=>$('#cf').click(),unatt:()=>{att=null;viewChat()},src:()=>{const s=log_()[i].src[c];openDoc(s.id,s.doc,s.hit)},
+    approve:()=>{approve(+i);draw()},reject:()=>{log_()[i].prop.state='rejected';draw()},
+    pedit:()=>eventForm({...log_()[i].prop.args},o=>{const p=log_()[i].prop;p.args=o;p.gaps=[];approve(+i)})
+  })[act]?.()});
+document.addEventListener('input',x=>{const k={fq:'q',fyear:'year',fdept:'dept',fclub:'club',ffac:'fac',fcat:'cat',ffiles:'files',fsort:'sort'}[x.target.id];if(k){F[k]=x.target.value;const t=$('#find'),top=t.offsetTop;drawList();if(t.getBoundingClientRect().top<=0&&k!=='sort')scrollTo(0,$('#list').offsetTop-t.offsetHeight)}});
+document.addEventListener('change',x=>{const t=x.target;
+  if(t.id==='cf'&&t.files[0]){att=t.files[0].name;viewChat();$('#ci').focus()}
+  if(t.dataset.ptype){log_()[t.dataset.ptype].prop.args.type=t.value;save()}
+  if(t.name==='depts')$('#derr').classList.toggle('on',!t.form.querySelector('[name=depts]:checked'));
+  if(t.name==='lead'){const o=t.form.querySelector(`[name=team][value="${t.value}"]`);if(o)o.checked=false;$('#lerr').classList.remove('on')}
+  if(t.name==='team'&&t.checked){const o=t.form.querySelector(`[name=lead][value="${t.value}"]`);if(o)o.checked=false}
+});
+const aria=t=>{const er=t.nextElementSibling;if(!er?.classList.contains('err'))return;er.id||='er-'+t.id;const bad=t.matches(':user-invalid');t.setAttribute('aria-invalid',bad);bad?t.setAttribute('aria-describedby',er.id):t.removeAttribute('aria-describedby')};
+document.addEventListener('focusout',x=>{if(x.target.matches('input,select')&&dlg.contains(x.target))aria(x.target)});
+document.addEventListener('submit',x=>{x.preventDefault();const f=x.target,d=new FormData(f),id=f.dataset.id;
+  if(f.id==='cform')return send($('#ci').value.trim());if(f.id==='find')return;
+  if(f.id==='eform')for(const n of['depts','clubs'])if($('#n-'+n).value.trim())return addOpt(n);
+  const valid=f.reportValidity();f.querySelectorAll('input,select').forEach(aria);
+  const done=t=>{toast(t);draw();id&&ev(id)?details(id):(back=null,dlg.close())};
+  if(f.id==='eform'){const dp=d.getAll('depts'),bad=d.get('to')&&d.get('to')<d.get('from');$('#derr').classList.toggle('on',!dp.length);$('#berr').classList.toggle('on',!!bad);if(!valid||!dp.length||bad){if(valid)(bad?f.to:f.querySelector('[name=depts]')).focus();return}
+    const o={title:d.get('title').trim(),from:d.get('from'),to:d.get('to')||d.get('from'),depts:dp,clubs:d.getAll('clubs')},fn=pending;pending=null;
+    if(id){const e=ev(id);learn(o);Object.assign(e,o,{cat:d.get('cat'),venue:d.get('venue').trim()});const re=e.state==='returned';if(re){e.state='pending';delete e.reason}log(e,re?'Changed and sent for approval again':'Event details changed');return done(re?'Sent to your HOD again':'Changes saved')}
+    back=null;dlg.close();if(fn)fn(o);else{addEvent(o);toast(me().hod?'Event added':'Sent to your HOD for approval')}draw();scrollTo(0,0);return}
+  if(!valid)return;
+  if(f.id==='tform'){const e=ev(id),lead=isHod(e)?d.get('lead'):e.lead,later=x.submitter?.value==='later',team=d.getAll('team').filter(y=>y!==lead);if(!lead&&!later)return $('#lerr').classList.add('on');
+    if(f.dataset.review){e.state='approved';log(e,'Event approved')}if(!later)setTeam(e,lead,team);
+    if(f.dataset.review){back=null;dlg.close();toast(later?'Event approved':'Event approved and allocated');draw();return}return done('Team saved')}
+  if(f.id==='rform'){const e=ev(id);e.state='returned';e.reason=d.get('reason').trim();log(e,'Sent back: '+e.reason);back=null;dlg.close();toast('Sent back');draw();return}
+  if(f.id==='uform'){[...$('#uf').files].forEach(y=>addDoc(ev(id),d.get('type'),y.name));done('File added')}
+});
+document.addEventListener('keydown',x=>{if(x.key!=='Enter'||x.isComposing)return;if(x.target.id==='ci'&&!x.shiftKey){x.preventDefault();x.target.form.requestSubmit()}if(x.target.dataset.new){x.preventDefault();addOpt(x.target.dataset.new)}});
+dlg.addEventListener('cancel',x=>{if(back&&ev(back)){x.preventDefault();goBack()}});
+dlg.addEventListener('close',()=>{if(!dlg.open){dlg.innerHTML='';pending=back=null}});
+addEventListener('claude:export',x=>me()&&x.detail?.setRows?.('#list',results().map(e=>({Title:e.title,Dates:range(e),Departments:e.depts.join(', '),Clubs:e.clubs.join(', '),'In-charge':e.lead?fac(e.lead).name:'',Missing:missing(e).map(t=>TYPES[t][1]).join(', ')}))));
+draw();
+}
+</script>
+</body>
+</html>
